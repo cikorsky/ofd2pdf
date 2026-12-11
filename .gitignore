@@ -1,0 +1,29 @@
+# Python & Node environments
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS & OS artifacts
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Temporary, staging, and local run logs
+tmp/
+*.tmp
+logs/
+.ofd2pdf/
+.ofd2pdf_staging_*/
+
+# Do not commit sample documents or commercial font binaries
+*.ofd
+*.pdf
+*.ttf
+*.TTF
+*.ttc
+*.TTC
+*.otf
+*.OTF

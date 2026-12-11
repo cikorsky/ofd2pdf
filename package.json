@@ -1,0 +1,32 @@
+{
+  "name": "ofd2pdf",
+  "version": "2.0.0",
+  "description": "macOS hybrid OFD-to-PDF batch converter (wpscli local engine + offline CJK font subset embedding + pdffonts gate + WPS print fallback)",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "ofd2pdf": "./cli.mjs"
+  },
+  "os": [
+    "darwin"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ofd",
+    "pdf",
+    "ofd2pdf",
+    "wps",
+    "macos",
+    "cjk",
+    "font-embedding"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "test:py": ".venv/bin/python3 -m unittest discover -s test -v",
+    "test:all": "npm test && npm run test:py",
+    "doctor": "node cli.mjs --doctor",
+    "dry-run": "node cli.mjs --dry-run"
+  }
+}
