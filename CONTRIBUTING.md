@@ -18,7 +18,9 @@ ofd2pdf/
 ├── python/
 │   └── embed_fonts.py           # 基于 pypdf + fontTools 的离线公文字体子集回嵌
 ├── docs/
-│   └── assets/                  # 项目 Logo、架构图与技术路线图视觉资产
+│   └── assets/                  # 中/英双语视觉资产（logo / architecture / tech-route / roadmap）
+├── README.md                    # 英文主文档
+├── README.zh-CN.md              # 简体中文文档
 └── test/
     ├── core.test.mjs
     ├── hybrid.test.mjs
