@@ -73,7 +73,7 @@ flowchart LR
 ### Clone & Setup
 
 ```bash
-git clone <your-repo-url> ofd2pdf
+git clone https://github.com/cikorsky/ofd2pdf.git
 cd ofd2pdf
 
 python3 -m venv .venv
