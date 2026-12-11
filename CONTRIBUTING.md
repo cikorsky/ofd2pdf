@@ -17,6 +17,8 @@ ofd2pdf/
 │   └── wps-print-one.jxa.js     # macOS System Events 自动化打印存储为 PDF 脚本
 ├── python/
 │   └── embed_fonts.py           # 基于 pypdf + fontTools 的离线公文字体子集回嵌
+├── docs/
+│   └── assets/                  # 项目 Logo、架构图与技术路线图视觉资产
 └── test/
     ├── core.test.mjs
     ├── hybrid.test.mjs

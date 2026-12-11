@@ -1,6 +1,13 @@
-# ofd2pdf
+<p align="center">
+  <img src="docs/assets/logo.png" width="160" alt="ofd2pdf logo" />
+</p>
 
-> macOS 混合引擎 OFD 转 PDF 批量工具：**本地 WPS 引擎极速转换 + 离线公文字体子集回嵌 + Poppler 字体门禁 + WPS 打印兜底**。
+<h1 align="center">ofd2pdf</h1>
+
+<p align="center">
+  <strong>macOS Hybrid OFD-to-PDF Converter</strong><br/>
+  本地 WPS 引擎极速转换 + 离线公文字体子集回嵌 + Poppler 字体门禁 + WPS 打印兜底
+</p>
 
 针对中文政务公文 `.ofd` 在 macOS 上转 PDF 时“**要么缺失方正小标宋/仿宋导致字体回退成黑体，要么虚拟打印体积巨大（>10 MB）且丢失原生文本层**”的痛点，`ofd2pdf` 默认采用混合流水线，实现 **小体积（数百 KB）、原生可检索文本层、跨平台红头字体完整嵌入、矢量红章不失真**，且所有处理 100% 本地完成，不上传任何文档到外部服务器。
 
@@ -13,6 +20,11 @@
 | **`ofd2pdf` V2.0 Hybrid（默认）** | ✅ 完整保留 | ✅ 矢量叠加 | ✅ **自动子集回嵌 + `pdffonts` 门禁，异常自动走 GUI 兜底** | **~200–400 KB** | **~2–5s/份，默认静默** |
 
 ## 工作流架构
+
+![ofd2pdf Architecture](docs/assets/architecture.png)
+
+<details>
+<summary>展开查看 Mermaid 文本流程图</summary>
 
 ```mermaid
 flowchart LR
@@ -27,6 +39,8 @@ flowchart LR
     E -- "缺字/未匹配（仅 hybrid 模式）" --> G["JXA WPS 打开 → 打印 → 存储为 PDF"]
     G --> F
 ```
+
+</details>
 
 ## 环境依赖与安装
 
@@ -126,6 +140,17 @@ node cli.mjs ./special.ofd --mode gui
 3. **缺少方正/公文字体怎么办？** 本仓库**不包含也绝不分发**任何商业字体文件。请根据文档所需字体在用户字体目录 `~/Library/Fonts`（或通过 `--font-dir` / `OFD2PDF_FONT_DIRS`）自行配置合法授权字体后，运行 `--doctor` 验证解析状态。
 4. **会覆盖我原有的 `.pdf` 文件吗？** 不会。`buildPlan` 会提前跳过同名已存在的 PDF，且落盘阶段采用 `link + unlink`（`promoteFileExclusive`），若并发或意外遇到同名目标将直接抛出 `EEXIST`，绝不静默覆盖。
 5. **GUI 兜底模式提示无辅助功能权限**：在「系统设置 → 隐私与安全性 → 辅助功能」中允许当前终端应用或 `osascript` 控制电脑。
+
+## 技术路线图（Roadmap）
+
+![ofd2pdf Technical Roadmap](docs/assets/roadmap.png)
+
+| 版本阶段 | 状态 | 核心里程碑与规划要点 |
+| --- | --- | --- |
+| `v1.0 — Foundation` | 已完成 | JXA WPS GUI 打印流水线、排他防覆盖输出（`link + unlink`）、重试控制器与 JSONL 审计日志 |
+| `v2.0 — Hybrid Engine` | 当前版本 | `wpscli` 本地高速引擎、`pypdf + fontTools` 离线公文字体子集回嵌、`pdffonts` 门禁、`--doctor` 体检与 macOS TCC 沙盒自动中转 |
+| `v2.5 — Quality & UX` | 下一步 | GUI 兜底路径接入 Apple Vision 离线 OCR 文字层补齐、外部自定义字体映射表配置、并发批处理与进度面板 |
+| `v3.0 — Ecosystem` | 远期规划 | Homebrew Formula 一键安装、Raycast / Alfred 快捷工作流扩展、可插拔多平台转换引擎 |
 
 ## 隐私与字体许可声明
 
