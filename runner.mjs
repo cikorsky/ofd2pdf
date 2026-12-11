@@ -47,9 +47,11 @@ export async function runJobs(
       let validation = { valid: false, reason: 'not-attempted', size: 0 };
       let lastError;
       let details;
+      let actualAttempts = 0;
       const attemptErrors = [];
 
       for (let attempts = 1; attempts <= maxAttempts; attempts += 1) {
+        actualAttempts = attempts;
         try {
           const ret = await convert(job.input, job.output);
           if (ret && typeof ret === 'object') details = ret;
@@ -57,6 +59,14 @@ export async function runJobs(
         } catch (error) {
           lastError = error;
           attemptErrors.push(String(error.message ?? error));
+          if (error?.code === 'EEXIST') {
+            validation = { valid: false, reason: 'target-exists-conflict', size: 0 };
+            break;
+          }
+          if (error?.retryable === false) {
+            validation = { valid: false, reason: error.code || 'non-retryable-error', size: 0 };
+            break;
+          }
         }
 
         validation = await validate(job.output);
@@ -80,7 +90,7 @@ export async function runJobs(
           input: job.input,
           output: job.output,
           status: 'failed',
-          attempts: maxAttempts,
+          attempts: actualAttempts,
           validation,
           attemptErrors,
           ...(details ? { details } : {}),

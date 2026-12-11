@@ -132,3 +132,57 @@ test('runJobs preserves each retry error for diagnosis', async () => {
 
   assert.deepEqual(results[0].attemptErrors, ['failure-1', 'failure-2']);
 });
+
+test('runJobs stops immediately on EEXIST without deleting or accepting existing output', async () => {
+  const dir = await tempDir();
+  const input = path.join(dir, 'conflict.ofd');
+  const output = path.join(dir, 'conflict.pdf');
+  await writeFile(input, 'ofd');
+  await writeFile(output, '%PDF-1.7\nexisting-target');
+
+  let calls = 0;
+  const results = await runJobs(
+    [{ input, output, action: 'convert', reason: 'target-missing' }],
+    {
+      convert: async () => {
+        calls += 1;
+        const err = new Error('file already exists');
+        err.code = 'EEXIST';
+        throw err;
+      },
+    },
+  );
+
+  assert.equal(calls, 1);
+  assert.equal(results[0].status, 'failed');
+  assert.equal(results[0].attempts, 1);
+  assert.equal(results[0].validation.reason, 'target-exists-conflict');
+  const { readFile } = await import('node:fs/promises');
+  assert.equal(await readFile(output, 'utf8'), '%PDF-1.7\nexisting-target');
+});
+
+test('runJobs does not retry errors marked retryable === false', async () => {
+  const dir = await tempDir();
+  const input = path.join(dir, 'auth.ofd');
+  const output = path.join(dir, 'auth.pdf');
+  await writeFile(input, 'ofd');
+
+  let calls = 0;
+  const results = await runJobs(
+    [{ input, output, action: 'convert', reason: 'target-missing' }],
+    {
+      convert: async () => {
+        calls += 1;
+        const err = new Error('not signed in');
+        err.code = 'WPS_NOT_SIGNED_IN';
+        err.retryable = false;
+        throw err;
+      },
+    },
+  );
+
+  assert.equal(calls, 1);
+  assert.equal(results[0].status, 'failed');
+  assert.equal(results[0].attempts, 1);
+  assert.equal(results[0].validation.reason, 'WPS_NOT_SIGNED_IN');
+});

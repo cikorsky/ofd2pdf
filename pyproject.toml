@@ -1,6 +1,6 @@
 [project]
 name = "ofd2pdf"
-version = "2.0.0"
+version = "2.0.1"
 description = "Hybrid OFD to PDF converter for macOS (wpscli local engine + offline CJK font subset embedding + JXA WPS print fallback)"
 readme = "README.md"
 license = { text = "MIT" }

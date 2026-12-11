@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>macOS 混合引擎 OFD 转 PDF 批量工具</strong><br/>
-  本地 WPS 引擎极速转换 &bull; 离线公文字体子集回嵌 &bull; Poppler 字体门禁 &bull; WPS 打印自动兜底
+  本地 WPS 引擎快速转换 &bull; 离线公文字体子集回嵌 &bull; Poppler 字体门禁 &bull; WPS 打印自动兜底
 </p>
 
 <p align="center">
@@ -81,7 +81,7 @@ python3 -m venv .venv
 npm link
 ```
 
-### 一键环境体检（强烈推荐）
+### 环境体检（`--doctor`）
 
 ```bash
 node cli.mjs --doctor
@@ -149,11 +149,11 @@ node cli.mjs ./special.ofd --mode gui
 
 ## 常见问题（Troubleshooting）
 
-1. **`wpscli` 返回退出码 `100`**：请先打开 WPS Office for Mac 并登录账号（本工具仅调用其本地转换能力，但客户端要求处于已登录状态）。
-2. **`wpscli` 在非 `Downloads` 目录遇到沙盒权限限制（`204` / `212`）**：`engines/wpscli-converter.mjs` 已自动捕获这两种错误码，在 `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/` 建立短期中转并在 `finally` 块彻底删除，无需手工移动原文件。
-3. **缺少方正/公文字体怎么办？** 本仓库**不包含也绝不分发**任何商业字体文件。请根据文档所需字体在用户字体目录 `~/Library/Fonts`（或通过 `--font-dir` / `OFD2PDF_FONT_DIRS`）自行配置合法授权字体后，运行 `--doctor` 验证解析状态。
+1. **`wpscli` 返回退出码 `100`**：请先打开 WPS Office for Mac 并登录账号（本工具仅调用其本地转换能力，但客户端要求处于已登录状态）。该错误为不可重试错误（`WPS_NOT_SIGNED_IN`），会直接快速失败。
+2. **`wpscli` 在非 `Downloads` 目录遇到沙盒权限限制（`204` / `212`）**：`engines/wpscli-converter.mjs` 会自动捕获这两种错误码；只要输入路径位于 `OFD2PDF_STAGING_DIR` 之外，无论先触发 `204` 还是 `212`，均会一并将输入与输出中转至 `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/`，并在 `finally` 块自动删除，无需手工移动原文件。
+3. **缺少方正/公文字体怎么办？** 本仓库**不包含也绝不分发**任何商业字体文件。请根据文档所需字体在用户字体目录 `~/Library/Fonts`（或通过 `--font-dir` / `OFD2PDF_FONT_DIRS`）自行配置合法授权的 TrueType（`.ttf` / `.ttc`）字体后，运行 `--doctor` 验证解析状态；若某字体仅有 CFF OpenType（`.otf`）文件，工具不会将其强行写入 `/FontFile2`，在 `hybrid` 模式下会自动转入 WPS GUI 打印兜底。
 4. **会覆盖我原有的 `.pdf` 文件吗？** 不会。`buildPlan` 会提前跳过同名已存在的 PDF，且落盘阶段采用 `link + unlink`（`promoteFileExclusive`），若并发或意外遇到同名目标将直接抛出 `EEXIST`，绝不静默覆盖。
-5. **GUI 兜底模式提示无辅助功能权限**：在「系统设置 → 隐私与安全性 → 辅助功能」中允许当前终端应用或 `osascript` 控制电脑。
+5. **GUI 兜底模式提示无辅助功能权限**：在「系统设置 → 隐私与安全性 → 辅助功能」中允许当前终端应用或 `osascript` 控制电脑。通过剪贴板与 `Cmd+Shift+G` 定位目标目录前后，脚本会自动保存并尽力恢复原有的剪贴板内容。
 
 ## 远期迭代展望（Roadmap）
 
@@ -164,7 +164,7 @@ node cli.mjs ./special.ofd --mode gui
 | `v1.0 — 基础能力` | 已完成 | JXA WPS 打印流水线、排他防覆盖原子输出（`link + unlink`）、重试调度与 JSONL 审计日志 |
 | `v2.0 — 混合引擎` | 当前版本 | `wpscli` 本地高速引擎、`pypdf + fontTools` 离线中文字体子集回嵌、`pdffonts` 门禁、`--doctor` 体检与 macOS 沙盒自动中转 |
 | `v2.5 — 质量与体验` | 下一步 | GUI 兜底路径接入 Apple Vision 离线 OCR 文字层补齐、外部自定义字体映射表配置、并发批处理与进度面板 |
-| `v3.0 — 生态拓展` | 远期规划 | Homebrew 官方包发布、Raycast / Alfred 快捷工作流扩展、可插拔跨平台转换引擎 |
+| `v3.0 — 分发与扩展` | 远期规划 | Homebrew 官方包发布、Raycast / Alfred 快捷工作流扩展、可插拔跨平台转换引擎 |
 
 ## 隐私与字体许可声明
 
@@ -174,6 +174,8 @@ node cli.mjs ./special.ofd --mode gui
 ## 开发与测试
 
 ```bash
+npm run test:all
+# 或分开运行：
 npm test
 .venv/bin/python3 -m unittest discover -s test -v
 ```

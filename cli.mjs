@@ -150,12 +150,15 @@ async function main() {
     },
   });
 
-  const counts = Object.groupBy(results, (result) => result.status);
+  const counts = { success: 0, failed: 0, skipped: 0, 'dry-run': 0 };
+  for (const result of results) {
+    counts[result.status] = (counts[result.status] ?? 0) + 1;
+  }
   console.log(
-    `完成：成功 ${counts.success?.length ?? 0}，失败 ${counts.failed?.length ?? 0}，` +
-      `跳过 ${counts.skipped?.length ?? 0}，计划 ${counts['dry-run']?.length ?? 0}`,
+    `完成：成功 ${counts.success}，失败 ${counts.failed}，` +
+      `跳过 ${counts.skipped}，计划 ${counts['dry-run']}`,
   );
-  if (counts.failed?.length) process.exitCode = 1;
+  if (counts.failed > 0) process.exitCode = 1;
 }
 
 main().catch((error) => {

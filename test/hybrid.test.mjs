@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { evaluateFontGate, parsePdffontsOutput } from '../engines/font-embedder.mjs';
 import { createHybridConverter } from '../engines/hybrid-converter.mjs';
+
+const execFileAsync = promisify(execFile);
+const CLI_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../cli.mjs');
 
 async function tempDir() {
   return mkdtemp(path.join(os.tmpdir(), 'ofd2pdf-hybrid-test-'));
@@ -131,4 +137,46 @@ test('createHybridConverter throws in cli mode or when fallback=false if CLI fai
   });
 
   await assert.rejects(() => convert(input, output), /cli boom/);
+});
+
+test('evaluateFontGate ignores unembedded fonts declared in resources but unused in content', () => {
+  const rows = [
+    { name: 'FZXBSK--GBK1-0', type: 'CID TrueType', encoding: 'Identity-H', emb: true, sub: true, uni: true },
+    { name: 'UnusedType0Font', type: 'CID TrueType', encoding: 'UniGB-UCS2-H', emb: false, sub: false, uni: false },
+  ];
+  const gate = evaluateFontGate(rows, {
+    unused_unembedded: ['UnusedType0Font'],
+    missing_glyphs: {},
+    unhandled: [],
+  });
+  assert.equal(gate.gatePassed, true);
+  assert.deepEqual(gate.unembeddedUnused, ['UnusedType0Font']);
+  assert.deepEqual(gate.unembeddedCritical, []);
+});
+
+test('cli.mjs runs --version, --help, and --dry-run cleanly', async () => {
+  const pkg = JSON.parse(await readFile(path.resolve(path.dirname(CLI_PATH), 'package.json'), 'utf8'));
+  const ver = await execFileAsync(process.execPath, [CLI_PATH, '--version']);
+  assert.equal(ver.stdout.trim(), pkg.version);
+
+  const help = await execFileAsync(process.execPath, [CLI_PATH, '--help']);
+  assert.match(help.stdout, /Usage: ofd2pdf/);
+
+  const dir = await tempDir();
+  const logDir = path.join(dir, 'logs');
+  await writeFile(path.join(dir, 'one.ofd'), 'ofd');
+  await writeFile(path.join(dir, 'two.ofd'), 'ofd');
+  await writeFile(path.join(dir, 'two.pdf'), '%PDF-1.7\nexisting');
+
+  const dry = await execFileAsync(process.execPath, [
+    CLI_PATH,
+    dir,
+    '--dry-run',
+    '--log-dir',
+    logDir,
+  ]);
+  assert.match(dry.stdout, /发现 OFD: 2/);
+  assert.match(dry.stdout, /本次任务: 1/);
+  assert.match(dry.stdout, /跳过已有 PDF: 1/);
+  assert.match(dry.stdout, /完成：成功 0，失败 0，跳过 1，计划 1/);
 });

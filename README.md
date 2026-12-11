@@ -151,11 +151,11 @@ node cli.mjs ./special.ofd --mode gui
 
 ## Troubleshooting
 
-1. **`wpscli` returns exit code `100`**: Open WPS Office for Mac and sign in to your account (`wpscli` runs locally but requires an authenticated client session).
-2. **`wpscli` hits permission errors (`204` or `212`) outside `~/Downloads`**: `engines/wpscli-converter.mjs` catches both codes automatically, relays through a temporary `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/` folder, and removes it in `finally`.
-3. **Missing official Chinese fonts**: This repository **does not bundle or distribute** commercial font binaries. Place legitimately licensed `.ttf`/`.ttc`/`.otf` fonts into `~/Library/Fonts` (or pass `--font-dir` / `OFD2PDF_FONT_DIRS`), then verify with `--doctor`.
+1. **`wpscli` returns exit code `100`**: Open WPS Office for Mac and sign in to your account (`wpscli` runs locally but requires an authenticated client session). This error is non-retryable (`WPS_NOT_SIGNED_IN`) and fails fast without redundant retries.
+2. **`wpscli` hits permission errors (`204` or `212`) outside `~/Downloads`**: `engines/wpscli-converter.mjs` catches both codes automatically, relays both inputs outside `OFD2PDF_STAGING_DIR` and outputs through a temporary `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/` folder, and removes it in `finally`.
+3. **Missing official Chinese fonts**: This repository **does not bundle or distribute** commercial font binaries. Place legitimately licensed TrueType (`.ttf`/`.ttc`) fonts into `~/Library/Fonts` (or pass `--font-dir` / `OFD2PDF_FONT_DIRS`), then verify with `--doctor`. CFF OpenType (`.otf`-only) fonts are not directly written into `/FontFile2` and automatically fall back to WPS GUI print in `hybrid` mode.
 4. **Will existing `.pdf` files be overwritten?** Never. `buildPlan` skips existing targets upfront, and `promoteFileExclusive` uses `link + unlink` to fail with `EEXIST` rather than overwriting any existing file.
-5. **GUI fallback lacks Accessibility permission**: Grant Accessibility control to your terminal app or `osascript` in **System Settings → Privacy & Security → Accessibility**.
+5. **GUI fallback lacks Accessibility permission**: Grant Accessibility control to your terminal app or `osascript` in **System Settings → Privacy & Security → Accessibility**. When navigating folders via clipboard (`Cmd+Shift+G`), `wps-print-one.jxa.js` saves and restores your previous clipboard contents.
 
 ## Future Roadmap
 
@@ -176,6 +176,8 @@ node cli.mjs ./special.ofd --mode gui
 ## Development & Testing
 
 ```bash
+npm run test:all
+# Or run separately:
 npm test
 .venv/bin/python3 -m unittest discover -s test -v
 ```

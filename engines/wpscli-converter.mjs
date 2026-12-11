@@ -29,9 +29,14 @@ export function parseWpscliJson(stdout) {
   return { events, completed, errEvent };
 }
 
-async function invokeWpscli(wpscliPath, input, outPath, timeoutSeconds) {
+function isPathInside(childPath, parentDir) {
+  const rel = path.relative(path.resolve(parentDir), path.resolve(childPath));
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+async function invokeWpscli(wpscliPath, input, outPath, timeoutSeconds, execFileFn = execFileAsync) {
   try {
-    const { stdout, stderr } = await execFileAsync(
+    const { stdout, stderr } = await execFileFn(
       wpscliPath,
       ['ofd2pdf', input, '-o', outPath, '--timeout', String(timeoutSeconds), '--json'],
       {
@@ -54,10 +59,11 @@ export function createWpsCliConverter({
   wpscliPath = DEFAULT_WPSCLI_PATH,
   timeoutSeconds = 120,
   stagingParent = DEFAULT_STAGING_PARENT,
+  execFileFn = execFileAsync,
 } = {}) {
   return async function convertWithWpsCli(input, tempOutput) {
     await mkdir(path.dirname(tempOutput), { recursive: true });
-    let run = await invokeWpscli(wpscliPath, input, tempOutput, timeoutSeconds);
+    let run = await invokeWpscli(wpscliPath, input, tempOutput, timeoutSeconds, execFileFn);
     let usedStaging = false;
 
     const permCode = String(run.errEvent?.code ?? run.rc);
@@ -69,7 +75,7 @@ export function createWpsCliConverter({
         stagingParent,
         `.ofd2pdf_staging_${process.pid}_${Date.now()}`,
       );
-      const needsInputCopy = permCode === '204';
+      const needsInputCopy = permCode === '204' || !isPathInside(input, stagingParent);
       const stagedInput = needsInputCopy
         ? path.join(stagingDir, path.basename(input))
         : input;
@@ -79,7 +85,7 @@ export function createWpsCliConverter({
         if (needsInputCopy) {
           await copyFile(input, stagedInput);
         }
-        run = await invokeWpscli(wpscliPath, stagedInput, stagedPdf, timeoutSeconds);
+        run = await invokeWpscli(wpscliPath, stagedInput, stagedPdf, timeoutSeconds, execFileFn);
         if (run.rc !== 0) {
           throw new Error(
             `wpscli ofd2pdf failed (code=${run.rc}) even in staging dir: ${run.errEvent?.message || run.stdout || run.error?.message}`,
@@ -95,9 +101,14 @@ export function createWpsCliConverter({
       }
     } else if (run.rc !== 0) {
       const hint = run.rc === 100 ? ' (WPS account not signed in)' : '';
-      throw new Error(
+      const err = new Error(
         `wpscli ofd2pdf failed (code=${run.rc})${hint}: ${run.errEvent?.message || run.stdout || run.error?.message}`,
       );
+      if (run.rc === 100) {
+        err.code = 'WPS_NOT_SIGNED_IN';
+        err.retryable = false;
+      }
+      throw err;
     }
 
     const validation = await validatePdf(tempOutput);

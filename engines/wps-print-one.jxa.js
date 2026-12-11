@@ -141,16 +141,31 @@ function run(argv) {
       20,
     );
 
-    // 通过剪贴板 + Cmd+Shift+G 显式切换到目标目录，支持中文路径，防止保存到上次记忆目录
-    current.setTheClipboardTo(targetDir);
-    wps.frontmost = true;
-    delay(0.2);
-    systemEvents.keystroke('g', { using: ['command down', 'shift down'] });
-    delay(0.6);
-    systemEvents.keystroke('v', { using: 'command down' });
-    delay(0.25);
-    systemEvents.keyCode(36); // Return: confirm Go-to-Folder
-    delay(0.6);
+    // 通过剪贴板 + Cmd+Shift+G 显式切换到目标目录，支持中文路径，防止保存到上次记忆目录，并尽量恢复原剪贴板
+    let previousClipboard = null;
+    let hasPreviousClipboard = false;
+    try {
+      previousClipboard = current.theClipboard();
+      hasPreviousClipboard = true;
+    } catch (_) {}
+
+    try {
+      current.setTheClipboardTo(targetDir);
+      wps.frontmost = true;
+      delay(0.2);
+      systemEvents.keystroke('g', { using: ['command down', 'shift down'] });
+      delay(0.6);
+      systemEvents.keystroke('v', { using: 'command down' });
+      delay(0.25);
+      systemEvents.keyCode(36); // Return: confirm Go-to-Folder
+      delay(0.6);
+    } finally {
+      if (hasPreviousClipboard) {
+        try {
+          current.setTheClipboardTo(previousClipboard);
+        } catch (_) {}
+      }
+    }
 
     const savePanelGroup = saveSheet.uiElements()[0];
     const saveButton = savePanelGroup.buttons().filter(

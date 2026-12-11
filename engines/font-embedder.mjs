@@ -50,11 +50,15 @@ export function parsePdffontsOutput(stdout) {
 export function evaluateFontGate(pdffontsRows, embedResult = null) {
   const unembeddedCritical = [];
   const unembeddedBenign = [];
+  const unembeddedUnused = [];
+  const unusedUnembedded = new Set(embedResult?.unused_unembedded || []);
 
   for (const row of pdffontsRows) {
     if (row.emb) continue;
     const cleanName = row.name.replace(/^[A-Z]{6}\+/, '');
-    if (BENIGN_UNEMBEDDED_LATIN.has(cleanName) && row.type === 'TrueType') {
+    if (unusedUnembedded.has(cleanName)) {
+      unembeddedUnused.push(cleanName);
+    } else if (BENIGN_UNEMBEDDED_LATIN.has(cleanName) && row.type === 'TrueType') {
       unembeddedBenign.push(cleanName);
     } else {
       unembeddedCritical.push(`${cleanName}(${row.type}/${row.encoding})`);
@@ -84,6 +88,7 @@ export function evaluateFontGate(pdffontsRows, embedResult = null) {
     embeddedCount: pdffontsRows.filter((r) => r.emb).length,
     unembeddedCritical,
     unembeddedBenign,
+    unembeddedUnused,
     missingGlyphs,
     unhandled,
     reasons,
@@ -94,8 +99,8 @@ export async function resolvePythonBin() {
   for (const cand of [
     process.env.OFD2PDF_PYTHON,
     PROJECT_VENV_PYTHON,
-    '/opt/homebrew/bin/python3.14',
     '/opt/homebrew/bin/python3',
+    '/usr/local/bin/python3',
     'python3',
   ]) {
     if (!cand) continue;

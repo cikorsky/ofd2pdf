@@ -1,4 +1,4 @@
-# ofd2pdf 标准批处理执行规程（V2.0）
+# ofd2pdf 标准批处理执行规程（V2.0.x）
 
 ## 1. 目标与防覆盖安全基线
 
@@ -14,8 +14,7 @@
 
 ```bash
 node cli.mjs --doctor
-npm test
-.venv/bin/python3 -m unittest discover -s test -v
+npm run test:all
 ```
 
 ## 3. 分阶段作业流程

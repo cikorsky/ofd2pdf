@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-生产级 OFD->PDF 离线公文字体子集回嵌工具。
+OFD->PDF 离线公文字体子集回嵌工具。
 
 功能：
 1. 保留已完成字体嵌入（含 /FontFile /FontFile2 /FontFile3）的字体不动；
@@ -67,46 +67,71 @@ FONT_CANDIDATES: Dict[str, List[str]] = {
     # 方正小标宋
     "FZXBSK--GBK1-0": ["方正小标宋_GBK.TTF", "方正小标宋简体.ttf", "FZXBSK.TTF"],
     "FZXBSJW--GB1-0": ["方正小标宋简体.ttf", "方正小标宋_GBK.TTF", "FZXBSJW.TTF"],
+    "FZXiaoBiaoSong-B05S": ["方正小标宋简体.ttf", "方正小标宋_GBK.TTF"],
+    "FZXiaoBiaoSong-B05": ["方正小标宋_GBK.TTF", "方正小标宋简体.ttf"],
     "FZXBS": ["方正小标宋_GBK.TTF", "方正小标宋简体.ttf"],
     # 方正大标宋
     "FZDBSK--GBK1-0": ["方正大标宋_GBK.ttf", "方正大标宋简体.ttf"],
     "FZDBSJW--GB1-0": ["方正大标宋_GBK.ttf"],
-    # 方正书宋 / 宋体
+    # 方正书宋 / 宋体 / macOS 华文宋体
     "FZSSK--GBK1-0": ["方正书宋_GBK.TTF", "宋体_常规.ttc"],
     "FZSSJW--GB1-0": ["方正书宋_GBK.TTF", "宋体_常规.ttc"],
+    "FZShuSong-Z01S": ["方正书宋_GBK.TTF", "宋体_常规.ttc"],
+    "FZShuSong-Z01": ["方正书宋_GBK.TTF", "宋体_常规.ttc"],
     "SimSun": ["宋体_常规.ttc", "SimSun.ttf", "Songti.ttc"],
     "NSimSun": ["宋体_常规.ttc", "SimSun.ttf", "Songti.ttc"],
     "STSong": ["宋体_常规.ttc", "Songti.ttc", "方正书宋_GBK.TTF"],
+    "STSongti-SC-Regular": ["Songti.ttc", "宋体_常规.ttc", "方正书宋_GBK.TTF"],
+    "STSongti-SC-Bold": ["Songti.ttc", "宋体_常规.ttc", "方正书宋_GBK.TTF"],
+    "STSongti-SC-Light": ["Songti.ttc", "宋体_常规.ttc", "方正书宋_GBK.TTF"],
+    "STSongti-SC-Black": ["Songti.ttc", "宋体_常规.ttc", "方正书宋_GBK.TTF"],
+    "SongtiSC-Regular": ["Songti.ttc", "宋体_常规.ttc", "方正书宋_GBK.TTF"],
     # 方正仿宋 / 仿宋
     "FangSong_GB2312": ["仿宋_常规.ttf", "MacFSGB2312.ttf", "方正仿宋_GBK.TTF", "方正仿宋简体.ttf"],
     "FangSong": ["仿宋_常规.ttf", "MacFSGB2312.ttf", "方正仿宋_GBK.TTF"],
     "FZFSK--GBK1-0": ["方正仿宋_GBK.TTF", "仿宋_常规.ttf", "MacFSGB2312.ttf"],
     "FZFSJW--GB1-0": ["方正仿宋简体.ttf", "方正仿宋_GBK.TTF", "仿宋_常规.ttf"],
+    "FZFangSong-Z02S": ["方正仿宋简体.ttf", "方正仿宋_GBK.TTF", "仿宋_常规.ttf"],
+    "FZFangSong-Z02": ["方正仿宋_GBK.TTF", "仿宋_常规.ttf"],
     "STFangsong": ["仿宋_常规.ttf", "STFangsong.ttf", "MacFSGB2312.ttf"],
-    # 方正楷体 / 楷体
+    # 方正楷体 / 楷体 / macOS 华文楷体
     "KaiTi_GB2312": ["Kaiti_GB2312.ttf", "楷体_常规.ttf", "方正楷体_GBK.TTF", "方正楷体简体.TTF"],
     "KaiTi": ["楷体_常规.ttf", "Kaiti_GB2312.ttf", "方正楷体_GBK.TTF"],
     "FZKTK--GBK1-0": ["方正楷体_GBK.TTF", "楷体_常规.ttf", "Kaiti_GB2312.ttf"],
     "FZKTJW--GB1-0": ["方正楷体简体.TTF", "方正楷体_GBK.TTF", "Kaiti_GB2312.ttf"],
+    "FZKai-Z03S": ["方正楷体简体.TTF", "方正楷体_GBK.TTF", "楷体_常规.ttf"],
+    "FZKai-Z03": ["方正楷体_GBK.TTF", "楷体_常规.ttf"],
     "STKaiti": ["楷体_常规.ttf", "Kaiti_GB2312.ttf"],
-    # 方正黑体 / 黑体
+    "STKaiti-SC-Regular": ["Kaiti.ttc", "Kaiti_GB2312.ttf", "楷体_常规.ttf", "方正楷体_GBK.TTF"],
+    "STKaiti-SC-Bold": ["Kaiti.ttc", "Kaiti_GB2312.ttf", "楷体_常规.ttf", "方正楷体_GBK.TTF"],
+    "KaitiSC-Regular": ["Kaiti.ttc", "Kaiti_GB2312.ttf", "楷体_常规.ttf", "方正楷体_GBK.TTF"],
+    # 方正黑体 / 黑体 / macOS 华文黑体 & 苹方
     "SimHei": ["黑体_常规.ttf", "方正黑体_GBK.TTF", "方正黑体简体.TTF"],
     "FZHTK--GBK1-0": ["方正黑体_GBK.TTF", "黑体_常规.ttf"],
     "FZHTJW--GB1-0": ["方正黑体简体.TTF", "方正黑体_GBK.TTF", "黑体_常规.ttf"],
+    "FZHei-B01S": ["方正黑体简体.TTF", "方正黑体_GBK.TTF", "黑体_常规.ttf"],
+    "FZHei-B01": ["方正黑体_GBK.TTF", "黑体_常规.ttf"],
     "STHeiti": ["黑体_常规.ttf", "STHeiti Light.ttc"],
+    "STHeitiSC-Light": ["STHeiti Light.ttc", "STHeiti Medium.ttc", "黑体_常规.ttf"],
+    "STHeitiSC-Medium": ["STHeiti Medium.ttc", "STHeiti Light.ttc", "黑体_常规.ttf"],
+    "HeitiSC-Light": ["STHeiti Light.ttc", "STHeiti Medium.ttc", "黑体_常规.ttf"],
+    "HeitiSC-Medium": ["STHeiti Medium.ttc", "STHeiti Light.ttc", "黑体_常规.ttf"],
+    "PingFangSC-Regular": ["PingFang.ttc", "思源黑体 CN Regular.otf", "msyh.ttc", "黑体_常规.ttf"],
+    "PingFangSC-Medium": ["PingFang.ttc", "思源黑体 CN Medium.ttf", "msyh.ttc", "黑体_常规.ttf"],
+    "PingFangSC-Semibold": ["PingFang.ttc", "思源黑体 CN Bold.otf", "msyhbd.ttc", "黑体_常规.ttf"],
+    "PingFangSC-Light": ["PingFang.ttc", "msyhl.ttc", "黑体_常规.ttf"],
     # 微软雅黑
-    "MicrosoftYaHei": ["msyh.ttc", "思源黑体 CN Regular.otf", "黑体_常规.ttf"],
-    "MicrosoftYaHei-Bold": ["msyhbd.ttc", "思源黑体 CN Bold.otf", "黑体_常规.ttf"],
+    "MicrosoftYaHei": ["msyh.ttc", "黑体_常规.ttf", "思源黑体 CN Regular.otf"],
+    "MicrosoftYaHei-Bold": ["msyhbd.ttc", "黑体_常规.ttf", "思源黑体 CN Bold.otf"],
     "MicrosoftYaHeiLight": ["msyhl.ttc", "msyh.ttc"],
     # 思源系列
-    "SourceHanSansCN-Regular": ["思源黑体 CN Regular.otf", "msyh.ttc"],
-    "SourceHanSansCN-Bold": ["思源黑体 CN Bold.otf", "msyhbd.ttc"],
+    "SourceHanSansCN-Regular": ["msyh.ttc", "思源黑体 CN Regular.otf"],
+    "SourceHanSansCN-Bold": ["msyhbd.ttc", "思源黑体 CN Bold.otf"],
     "SourceHanSansCN-Medium": ["思源黑体 CN Medium.ttf", "msyh.ttc"],
 }
 
-TOKEN_RE = re.compile(
-    rb"/([A-Za-z0-9#\.\-\+_]+)\s+[-\d\.]+\s+Tf|\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]*>|TJ|Tj"
-)
+_PDF_WHITESPACE = frozenset(b"\x00\t\n\x0c\r ")
+_PDF_DELIMITERS = frozenset(b"()<>[]{}/%")
 
 
 def strip_subset_prefix(basefont: str) -> str:
@@ -158,7 +183,20 @@ def build_font_index(
     return index
 
 
-def resolve_font_path(basefont: str, font_index: Dict[str, str]) -> Optional[str]:
+def is_cff_opentype(font_path: str) -> bool:
+    """检测字体文件是否为 CFF OpenType ('OTTO')，此类字体不能直接作为 TrueType /FontFile2 嵌入。"""
+    try:
+        with open(font_path, "rb") as f:
+            return f.read(4) == b"OTTO"
+    except OSError:
+        return False
+
+
+def resolve_font_path(
+    basefont: str,
+    font_index: Dict[str, str],
+    allow_cff: bool = True,
+) -> Optional[str]:
     clean = strip_subset_prefix(basefont)
     # 1. 精确映射表
     for cand_key in (clean, clean.split(",")[0].strip()):
@@ -167,46 +205,58 @@ def resolve_font_path(basefont: str, font_index: Dict[str, str]) -> Optional[str
             for c in cands:
                 hit = font_index.get(c.lower())
                 if hit:
+                    if not allow_cff and is_cff_opentype(hit):
+                        continue
                     return hit
     # 2. 按文件名直接匹配（如去除空格、下划线）
     norm_target = re.sub(r"[\s_\-]+", "", clean).lower()
     for fn_lower, full_path in font_index.items():
         stem_norm = re.sub(r"[\s_\-]+", "", os.path.splitext(fn_lower)[0])
         if stem_norm == norm_target:
+            if not allow_cff and is_cff_opentype(full_path):
+                continue
             return full_path
     return None
 
 
+def _decode_pdf_literal_inner(inner: bytes) -> bytes:
+    out = bytearray()
+    i = 0
+    esc_map = {0x6E: 10, 0x72: 13, 0x74: 9, 0x62: 8, 0x66: 12}
+    n = len(inner)
+    while i < n:
+        c = inner[i]
+        if c == 0x5C:
+            i += 1
+            if i >= n:
+                break
+            d = inner[i]
+            if d == 0x0D:
+                if i + 1 < n and inner[i + 1] == 0x0A:
+                    i += 1
+            elif d == 0x0A:
+                pass
+            elif d in esc_map:
+                out.append(esc_map[d])
+            elif 0x30 <= d <= 0x37:
+                j = i
+                val = 0
+                while j < n and j < i + 3 and 0x30 <= inner[j] <= 0x37:
+                    val = val * 8 + (inner[j] - 0x30)
+                    j += 1
+                out.append(val & 0xFF)
+                i = j - 1
+            else:
+                out.append(d)
+        else:
+            out.append(c)
+        i += 1
+    return bytes(out)
+
+
 def parse_pdf_string(token: bytes) -> bytes:
     if token.startswith(b"("):
-        inner = token[1:-1]
-        out = bytearray()
-        i = 0
-        esc_map = {0x6E: 10, 0x72: 13, 0x74: 9, 0x62: 8, 0x66: 12}
-        n = len(inner)
-        while i < n:
-            c = inner[i]
-            if c == 0x5C:
-                i += 1
-                if i >= n:
-                    break
-                d = inner[i]
-                if d in esc_map:
-                    out.append(esc_map[d])
-                elif 0x30 <= d <= 0x37:
-                    j = i
-                    val = 0
-                    while j < n and j < i + 3 and 0x30 <= inner[j] <= 0x37:
-                        val = val * 8 + (inner[j] - 0x30)
-                        j += 1
-                    out.append(val & 0xFF)
-                    i = j - 1
-                else:
-                    out.append(d)
-            else:
-                out.append(c)
-            i += 1
-        return bytes(out)
+        return _decode_pdf_literal_inner(token[1:-1])
 
     hx = re.sub(rb"\s", b"", token[1:-1])
     if len(hx) % 2:
@@ -215,6 +265,152 @@ def parse_pdf_string(token: bytes) -> bytes:
         return bytes.fromhex(hx.decode("ascii"))
     except ValueError:
         return b""
+
+
+def _read_literal_string(raw: bytes, start: int) -> Tuple[bytes, int]:
+    """从 '(' 位置读取支持平衡嵌套括号与转义的 PDF 字面字符串。"""
+    n = len(raw)
+    i = start + 1
+    depth = 1
+    buf_start = i
+    while i < n:
+        c = raw[i]
+        if c == 0x5C:  # '\'
+            i += 2
+            continue
+        if c == 0x28:  # '('
+            depth += 1
+        elif c == 0x29:  # ')'
+            depth -= 1
+            if depth == 0:
+                return _decode_pdf_literal_inner(raw[buf_start:i]), i + 1
+        i += 1
+    return _decode_pdf_literal_inner(raw[buf_start:n]), n
+
+
+def _read_hex_string(raw: bytes, start: int) -> Tuple[bytes, int]:
+    """从 '<' 位置读取 PDF 十六进制字符串。"""
+    end = raw.find(b">", start + 1)
+    if end == -1:
+        end = len(raw)
+        next_pos = end
+    else:
+        next_pos = end + 1
+    hx = re.sub(rb"\s", b"", raw[start + 1 : end])
+    if len(hx) % 2:
+        hx += b"0"
+    try:
+        return bytes.fromhex(hx.decode("ascii")), next_pos
+    except ValueError:
+        return b"", next_pos
+
+
+def _skip_pdf_dict(raw: bytes, start: int) -> int:
+    """跳过 '<< ... >>' 字典结构（支持嵌套与内部字符串/注释），避免误采属性字典中的字符串。"""
+    n = len(raw)
+    i = start + 2
+    depth = 1
+    while i < n and depth > 0:
+        b = raw[i]
+        if b == 0x25:  # '%'
+            while i < n and raw[i] not in (0x0A, 0x0D):
+                i += 1
+        elif b == 0x28:  # '('
+            _, i = _read_literal_string(raw, i)
+        elif b == 0x3C:
+            if i + 1 < n and raw[i + 1] == 0x3C:
+                depth += 1
+                i += 2
+            else:
+                _, i = _read_hex_string(raw, i)
+        elif b == 0x3E and i + 1 < n and raw[i + 1] == 0x3E:
+            depth -= 1
+            i += 2
+        else:
+            i += 1
+    return i
+
+
+def iter_pdf_content_text_runs(raw_bytes: bytes) -> Iterable[Tuple[str, List[bytes]]]:
+    """按 PDF 内容流词法状态机提取 (字体资源名, 待绘制字符串字节列表)。"""
+    n = len(raw_bytes)
+    i = 0
+    current_font: Optional[str] = None
+    last_name: Optional[str] = None
+    pending_strings: List[bytes] = []
+    array_depth = 0
+
+    while i < n:
+        b = raw_bytes[i]
+        if b in _PDF_WHITESPACE:
+            i += 1
+            continue
+        if b == 0x25:  # '%' 注释
+            while i < n and raw_bytes[i] not in (0x0A, 0x0D):
+                i += 1
+            continue
+        if b == 0x28:  # '(' 字面字符串
+            val, i = _read_literal_string(raw_bytes, i)
+            pending_strings.append(val)
+            continue
+        if b == 0x3C:  # '<' 字典或十六进制串
+            if i + 1 < n and raw_bytes[i + 1] == 0x3C:
+                i = _skip_pdf_dict(raw_bytes, i)
+                pending_strings.clear()
+                last_name = None
+            else:
+                val, i = _read_hex_string(raw_bytes, i)
+                pending_strings.append(val)
+            continue
+        if b == 0x5B:  # '[' 数组开始
+            array_depth += 1
+            if array_depth == 1:
+                pending_strings.clear()
+            i += 1
+            continue
+        if b == 0x5D:  # ']' 数组结束
+            array_depth = max(0, array_depth - 1)
+            i += 1
+            continue
+        if b == 0x2F:  # '/' 名称
+            j = i + 1
+            while j < n and raw_bytes[j] not in _PDF_WHITESPACE and raw_bytes[j] not in _PDF_DELIMITERS:
+                j += 1
+            last_name = "/" + raw_bytes[i + 1 : j].decode("latin-1")
+            i = j
+            continue
+        if b in _PDF_DELIMITERS:
+            i += 1
+            continue
+
+        j = i + 1
+        while j < n and raw_bytes[j] not in _PDF_WHITESPACE and raw_bytes[j] not in _PDF_DELIMITERS:
+            j += 1
+        word = raw_bytes[i:j]
+        i = j
+
+        # 数字操作数直接跳过，保留 pending_strings 和 last_name
+        first = word[0]
+        if (0x30 <= first <= 0x39) or first in (0x2B, 0x2D, 0x2E):
+            try:
+                float(word)
+                continue
+            except ValueError:
+                pass
+
+        if word == b"Tf":
+            if last_name:
+                current_font = last_name
+            last_name = None
+            pending_strings.clear()
+        elif word in (b"Tj", b"TJ", b"'", b'"'):
+            if current_font and pending_strings:
+                yield current_font, list(pending_strings)
+            pending_strings.clear()
+            last_name = None
+        else:
+            pending_strings.clear()
+            last_name = None
 
 
 def iter_content_streams(container_obj) -> List[bytes]:
@@ -267,21 +463,26 @@ def collect_used_cids_from_container(
 
     if font_map:
         for raw_bytes in iter_content_streams(container_obj):
-            cur_base: Optional[str] = None
-            for m in TOKEN_RE.finditer(raw_bytes):
-                tok = m.group(0)
-                if tok.endswith(b"Tf"):
-                    fname = "/" + m.group(1).decode("latin-1")
-                    cur_base = font_map.get(fname)
-                elif tok in (b"Tj", b"TJ"):
+            for fname, str_bytes_list in iter_pdf_content_text_runs(raw_bytes):
+                base = font_map.get(fname)
+                if not base:
                     continue
-                elif cur_base:
-                    b = parse_pdf_string(tok)
-                    # 按 2 字节大端 UCS-2/UTF-16 读取码点
-                    for i in range(0, len(b) - 1, 2):
-                        cid = (b[i] << 8) | b[i + 1]
-                        if cid:
-                            used_by_base[cur_base].add(cid)
+                for b in str_bytes_list:
+                    # 按 2 字节大端 UCS-2/UTF-16 读取码点，正确识别 UTF-16 代理对
+                    i = 0
+                    n = len(b)
+                    while i + 1 < n:
+                        w1 = (b[i] << 8) | b[i + 1]
+                        if 0xD800 <= w1 <= 0xDBFF and i + 3 < n:
+                            w2 = (b[i + 2] << 8) | b[i + 3]
+                            if 0xDC00 <= w2 <= 0xDFFF:
+                                cp = 0x10000 + ((w1 - 0xD800) << 10) + (w2 - 0xDC00)
+                                used_by_base[base].add(cp)
+                                i += 4
+                                continue
+                        if w1:
+                            used_by_base[base].add(w1)
+                        i += 2
 
     # 递归扫描 Form XObject
     xobjects = res.get("/XObject") if isinstance(res, DictionaryObject) else None
@@ -434,6 +635,7 @@ def process_pdf(
     skipped_embedded: List[str] = []
     unmapped: Set[str] = set()
     unhandled: Set[str] = set()
+    unused_unembedded: Set[str] = set()
     missing_glyphs: Dict[str, List[str]] = {}
     modified = False
     processed_fonts: Set[int] = set()
@@ -463,12 +665,21 @@ def process_pdf(
                     unhandled.add(f"{base} (Type0 encoding={enc})")
                     continue
                 if base not in type0_cache:
-                    fpath = resolve_font_path(base, font_index)
-                    if not fpath:
-                        unmapped.add(base)
-                        continue
                     cids = used_type0.get(base, set())
                     if not cids:
+                        unused_unembedded.add(base)
+                        continue
+                    non_bmp = sorted(c for c in cids if c > 0xFFFF)
+                    if non_bmp:
+                        samples = ", ".join(f"U+{c:04X}" for c in non_bmp[:5])
+                        unhandled.add(f"{base} (non-BMP codepoints: {samples})")
+                        continue
+                    fpath = resolve_font_path(base, font_index, allow_cff=False)
+                    if not fpath:
+                        if resolve_font_path(base, font_index, allow_cff=True):
+                            unhandled.add(f"{base} (CFF OpenType .otf unsupported for FontFile2)")
+                        else:
+                            unmapped.add(base)
                         continue
                     raw_ttf, gid_map, miss = subset_type0_font(fpath, cids)
                     if miss:
@@ -513,9 +724,12 @@ def process_pdf(
                 fd_ref = fo.get("/FontDescriptor")
                 if not fd_ref:
                     continue
-                fpath = resolve_font_path(base, font_index)
+                fpath = resolve_font_path(base, font_index, allow_cff=False)
                 if not fpath:
-                    unmapped.add(base)
+                    if resolve_font_path(base, font_index, allow_cff=True):
+                        unhandled.add(f"{base} (CFF OpenType .otf unsupported for FontFile2)")
+                    else:
+                        unmapped.add(base)
                     continue
                 if base not in tt_cache:
                     tt_cache[base] = subset_truetype_latin(fpath)
@@ -565,6 +779,7 @@ def process_pdf(
         "skipped_already_embedded": skipped_embedded,
         "unmapped": sorted(unmapped),
         "unhandled": sorted(unhandled),
+        "unused_unembedded": sorted(unused_unembedded),
         "missing_glyphs": missing_glyphs,
     }
 
