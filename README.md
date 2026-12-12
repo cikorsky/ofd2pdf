@@ -5,136 +5,169 @@
 <h1 align="center">ofd2pdf</h1>
 
 <p align="center">
-  <strong>macOS Hybrid OFD-to-PDF Converter</strong><br/>
-  Fast Local WPS CLI Conversion &bull; Offline CJK Font Subsetting &bull; Poppler Quality Gate &bull; Automated GUI Print Fallback
+  <strong>Cross-Platform OFD-to-PDF Desktop App & Pure-Rust CLI</strong><br/>
+  Tauri v2 Bilingual Workbench &bull; Zero-Runtime Single-Binary CLI &bull; AI Agent Ready (<code>--json</code>) &bull; Offline CJK Font Subsetting &bull; Strict Non-Overwrite Delivery
 </p>
 
 <p align="center">
-  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
+  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> | <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
 
-Chinese official and enterprise `.ofd` documents on macOS often face an awkward trade-off when converted to PDF: CLI engines produce tiny files but omit embedded CJK fonts (`FZXBSK--GBK1-0`, `FangSong_GB2312`, etc.), causing titles to fall back to generic Heiti, while virtual GUI printing preserves layout at the cost of huge rasterized PDFs (>10 MB) with no native searchable text layer.
+Converting Chinese official and enterprise `.ofd` documents locally often forces an awkward compromise: raw CLI converters produce tiny files without embedded CJK fonts (`FZXBSK--GBK1-0`, `FangSong_GB2312`, etc.), causing titles to fall back to generic Heiti, whereas virtual GUI printing rasterizes pages into multi-megabyte PDFs without a searchable text layer.
 
-`ofd2pdf` solves both problems with a **100% local offline hybrid pipeline**: compact file sizes (**200–400 KB**), **native searchable/selectable text**, **fully embedded CJK font subsets**, **vector red-header & official seal fidelity**, and strict **non-overwrite atomic delivery**.
+`ofd2pdf v3` solves both with a **Tauri v2 + pure-Rust core + local WPS integration** offline pipeline: **compact output (~200–400 KB)**, **native searchable text**, **offline TrueType CJK font subsetting & built-in font gate**, **vector red-header & official seal fidelity**, and **exclusive non-overwrite atomic file promotion**.
+
+It ships in two synchronized forms sharing the same `ofd2pdf-core` library:
+
+- **Desktop App (macOS / Windows)**: A bilingual (`zh-CN` default + `EN` toggle) Tauri v2 horizontal workbench featuring native drag-and-drop, path hover tooltips, quick reveal-in-folder actions, live environment diagnostics, and clean task cancellation.
+- **Zero-Runtime Single-Binary CLI (No Desktop App Required)**: Compiles file discovery, staging relay, TrueType subset embedding, and font gating into a single native executable (`ofd2pdf` / `ofd2pdf.exe`) with **zero Node.js, Python, or Poppler runtime dependencies**, plus `--json` output built for AI Agents and automation scripts.
 
 ## Why Hybrid?
 
 | Approach | Native Searchable Text | Stamps & Red-Header Fidelity | Cross-Platform CJK Fonts | Typical File Size | Speed & Automation |
 | --- | --- | --- | --- | --- | --- |
 | Raw `wpscli ofd2pdf` | ✅ Preserved | ✅ Vector overlay | ⚠️ Unembedded (`emb: no`) if missing in OFD | ~100 KB | ~1–2s/doc, headless |
-| Pure WPS GUI Print | ❌ Raster bitmap only | ✅ Visual match | ✅ Rasterized | ~12 MB+ | ~14s/doc, takes foreground focus |
-| **`ofd2pdf` v2.0 Hybrid (Default)** | ✅ Preserved | ✅ Vector overlay | ✅ **Auto font subset embedding + `pdffonts` gate, GUI fallback on exception** | **~200–400 KB** | **~2–5s/doc, silent by default** |
+| Pure WPS GUI / COM Print | ❌ Rasterized or GUI-bound | ✅ Visual match | ✅ Rendered | ~12 MB+ (macOS print) | ~14s/doc, foreground focus |
+| **`ofd2pdf` v3 Hybrid (Default)** | ✅ Preserved | ✅ Vector overlay | ✅ **Pure-Rust font subset embedding + built-in gate, fallback on edge cases** | **~200–400 KB** | **~2–5s/doc, silent by default** |
 
-## System Architecture
+---
+
+## Using with AI Agents (Headless / No Desktop App Required)
+
+Even when you do not install or open the macOS/Windows GUI app, **AI Agents (Claude Code, Codex, Antigravity, OpenClaw, or custom MCP/shell runners)** can invoke the standalone `ofd2pdf` (`ofd2pdf.exe` on Windows) binary directly.
+
+### 1. Why It Works Cleanly for Agents
+
+- **Single Binary, Zero Runtime Setup**: Download `ofd2pdf-v*-cli-*` from [Releases](https://github.com/cikorsky/ofd2pdf/releases), unpack, and run — no Python `.venv`, Node.js, or Poppler setup required.
+- **Safe Read-Only Preflight**: `--doctor --json` inspects local WPS and CJK font resolution; `--dry-run --json` previews planned conversions without modifying any files.
+- **Headless Mode**: `--mode cli` executes silently without stealing window focus.
+- **Machine-Readable Contract & Exit Codes**: `--json` keeps `stdout` strictly to a single valid JSON document (exit `0` when zero jobs fail, exit `1` on failures or invalid arguments) alongside persistent `.jsonl` audit logs.
+- **Non-Overwrite Guarantee**: Existing `.pdf` targets are skipped upfront and atomic promotion fails with `EEXIST` instead of overwriting existing PDFs.
+
+### 2. Standard 3-Step Agent Workflow
+
+```bash
+# 1. Preflight check: verify local WPS engine & CJK fonts
+ofd2pdf --doctor --json
+
+# 2. Read-only plan preview
+ofd2pdf ./inbox --mode cli --recursive --dry-run --json
+
+# 3. Headless batch conversion with structured JSON report
+ofd2pdf ./inbox --mode cli --recursive --output-dir ./out --json
+```
+
+> **Tip**: If a document requires rare CFF `.otf` fonts and runs on an interactive workstation, omit `--mode cli` to allow `--mode hybrid` fallback; in unattended CI/agent runs, pass `--mode cli --no-fallback` to prevent GUI prompts.
+
+### 3. Drop-In Prompt Snippet for `AGENTS.md` / `CLAUDE.md`
+
+```markdown
+When converting `.ofd` files to PDF, use the local `ofd2pdf` CLI with this sequence:
+1. Run `ofd2pdf --doctor --json` first to verify WPS availability and CJK font status.
+2. Preview changes read-only via `ofd2pdf "<INPUT_PATH>" --mode cli --recursive --dry-run --json`.
+3. Execute `ofd2pdf "<INPUT_PATH>" --mode cli --recursive --output-dir "<OUTPUT_DIR>" --json`, then inspect `summary` and `results[].status` / `font_gate` from stdout JSON.
+4. If conversion fails with `WPS_NOT_SIGNED_IN` / code `100`, stop retrying and instruct the user to sign in to local WPS Office.
+```
+
+### 4. Platform Boundaries & Remote Delegation (Linux / Cloud Agents)
+
+- **Headless macOS / Windows hosts**: No GUI installer is needed; placing the standalone `ofd2pdf` CLI binary on a host with WPS Office installed is sufficient for AI Agent execution.
+- **Linux containers / Cloud Agents without WPS**: Accurate `.ofd` layout, red-headers, and electronic seals still depend on a local **WPS Office** engine. **Standalone offline `.ofd -> .pdf` conversion on Linux without WPS is not currently supported.** Agents running in Linux/cloud sandboxes can delegate only the conversion step over SSH to a macOS or Windows worker node:
+
+```bash
+# Example: Linux AI Agent delegating conversion to a macOS/Windows worker node over SSH
+scp ./notice.ofd wps-worker:~/ofd-staging/notice.ofd
+ssh wps-worker 'ofd2pdf ~/ofd-staging/notice.ofd --mode cli --json'
+scp wps-worker:~/ofd-staging/notice.pdf ./notice.pdf
+```
+
+---
+
+## Architecture & Pipeline
 
 ![ofd2pdf System Architecture](docs/assets/architecture.png)
 
-- **CLI & Orchestration (`cli.mjs`, `core.mjs`, `runner.mjs`)**: Handles single-file or directory discovery (optional recursive scan), `--doctor` diagnostics, retry control, JSONL audit logs, and POSIX `link + unlink` (`promoteFileExclusive`) atomic writes that never overwrite existing PDFs.
-- **Hybrid Orchestrator (`engines/hybrid-converter.mjs`)**: Routes `hybrid | cli | gui` modes, manages isolated working files, triggers offline font embedding, enforces the `pdffonts` gate, and invokes GUI fallback only when necessary.
-- **Execution Engines (`engines/`) & Font Embedder (`python/embed_fonts.py`)**: Combines `wpscli ofd2pdf` (with automatic macOS App Sandbox/TCC `204/212` staging relay via `~/Downloads`), `pypdf + fontTools` CJK subsetting with Flate compression, and upgraded JXA print automation (`Cmd+Shift+G` directory navigation).
-
-## Technical Implementation Route
+- **Pure-Rust Core (`crates/core`)**: Discovery & plan generation, exclusive promotion (`promote_file_exclusive`), retry & `AtomicBool` cancellation runner, macOS TCC `204/212` staging relay, `lopdf + subsetter + ttf-parser` offline CJK subsetting, built-in font gate, and diagnostics.
+- **Cross-Platform Engines (`crates/core/src/engine/`)**:
+  - **macOS**: `wpscli` primary engine with optional JXA GUI print fallback (preserves user clipboard).
+  - **Windows**: `wpscli.exe` primary lookup with PowerShell WPS COM (`ExportAsFixedFormat`) fallback using environment-variable argument passing.
+- **Single-Binary CLI (`crates/cli`) & Tauri v2 Desktop (`src-tauri/`, `src/`)**: Both interfaces execute the exact same `ofd2pdf-core` logic.
 
 ![ofd2pdf Technical Implementation Route](docs/assets/tech-route.png)
 
-<details>
-<summary>Expand Mermaid pipeline diagram</summary>
+---
 
-```mermaid
-flowchart LR
-    A["Input .ofd / Directory"] --> B["wpscli ofd2pdf Local Engine"]
-    B -- "Sandbox code 204/212" --> B1["Auto ~/Downloads Staging Relay & Cleanup"]
-    B1 --> C
-    B -- "Temp PDF" --> C{"All CJK fonts embedded?"}
-    C -- "Yes (skip re-embed)" --> E["pdffonts Quality Gate"]
-    C -- "No (UniGB-UCS2-H / TrueType)" --> D["python/embed_fonts.py Subset + Flate Embed"]
-    D --> E
-    E -- "All critical CJK emb=yes" --> F["Atomic Promotion link+unlink (No Overwrite)"]
-    E -- "Missing glyphs / unmatched (hybrid)" --> G["JXA WPS Open -> Print -> Save as PDF"]
-    G --> F
+## Installation & Building
+
+### Option 1: Prebuilt Releases (Recommended)
+
+Download versioned archives from [GitHub Releases](https://github.com/cikorsky/ofd2pdf/releases):
+
+- **macOS Desktop**: `ofd2pdf-v<version>-macos-aarch64.dmg`
+- **Windows Desktop**: `ofd2pdf-v<version>-windows-x86_64-setup.exe` or `.msi`
+- **Standalone CLI (macOS / Windows)**: `ofd2pdf-v<version>-cli-macos-aarch64.tar.gz` / `ofd2pdf-v<version>-cli-windows-x86_64.zip`
+
+Verify downloads using the accompanying `SHA256SUMS-v<version>-*.txt` checksum file.
+
+### Option 2: Build from Source (`v3` Branch)
+
+Prerequisites: Stable Rust toolchain (`cargo`), Node.js >= 20, pnpm 10.
+
+```bash
+git clone -b v3 https://github.com/cikorsky/ofd2pdf.git
+cd ofd2pdf
+
+# 1. Build pure-Rust single-binary CLI
+cargo build --release -p ofd2pdf-cli
+# Binary: target/release/ofd2pdf (or target/release/ofd2pdf.exe on Windows)
+
+# 2. Check environment & CJK fonts
+./target/release/ofd2pdf --doctor
+
+# 3. Build Tauri v2 desktop app & versioned release package
+pnpm install
+pnpm tauri build
+pnpm run package:release
+```
+
+<details>
+<summary>Legacy Reference: v2.x Node.js + Python CLI (macOS only)</summary>
+
+The legacy Node + Python baseline (`cli.mjs`, `python/embed_fonts.py`) remains tested alongside `v3`. Requires macOS, Node.js >= 20, Python >= 3.10, and Poppler (`brew install poppler`):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+node cli.mjs --doctor
 ```
 
 </details>
 
-## Requirements & Installation
-
-### System Dependencies
-
-1. **macOS** + **WPS Office for Mac** (signed into a local WPS account to enable its built-in `wpscli ofd2pdf` engine at `/Applications/wpsoffice.app/Contents/MacOS/wpscli`).
-2. **Node.js >= 20**.
-3. **Python >= 3.10**.
-4. **Poppler** (provides `pdffonts` for font embedding verification):
-   ```bash
-   brew install poppler
-   ```
-
-### Clone & Setup
-
-```bash
-git clone https://github.com/cikorsky/ofd2pdf.git
-cd ofd2pdf
-
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# Optional: install global `ofd2pdf` command
-npm link
-```
-
-### Environment Check (`--doctor`)
-
-```bash
-node cli.mjs --doctor
-# Or, if linked globally:
-ofd2pdf --doctor
-```
-
-`--doctor` verifies macOS platform, Node.js version, `wpscli`, `pdffonts`, Python dependencies (`pypdf`, `fontTools`), and reports resolution status for core Chinese official fonts (`FZXBSK--GBK1-0`, `FZXBSJW--GB1-0`, `FZSSK--GBK1-0`, `FangSong_GB2312`, `KaiTi_GB2312`, `SimHei`, `SimSun`, `MicrosoftYaHei`).
-
-## Quick Start
-
-```bash
-# 1. Convert a single OFD file (writes beside the input .ofd)
-node cli.mjs ./notice.ofd
-
-# 2. Preview conversion plan (read-only dry run)
-node cli.mjs ~/Downloads --dry-run
-
-# 3. Hybrid batch conversion (CLI + font subsetting first, GUI fallback only on edge cases)
-node cli.mjs ~/Downloads --limit 5
-
-# 4. Headless CLI-only mode (no GUI window, custom output folder, recursive)
-node cli.mjs ./archive --mode cli --recursive --output-dir ./out
-
-# 5. Add extra local font directories (repeatable; takes precedence over system dirs)
-node cli.mjs ./docs --font-dir ~/Fonts/Official
-
-# 6. Force WPS GUI print mode only
-node cli.mjs ./special.ofd --mode gui
-```
+---
 
 ## CLI Options & Environment Variables
 
-### CLI Options
+### CLI Options (Rust CLI)
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `[source]` | `~/Downloads` | Positional path to a single `.ofd` file or directory |
 | `--source DIR\|FILE` | `~/Downloads` | Explicitly specify an `.ofd` file or directory |
 | `--output-dir DIR` | Beside input `.ofd` | Unified output directory (preserves relative tree with `--recursive`) |
-| `--mode MODE` | `hybrid` | `hybrid` (CLI + embed + GUI fallback) / `cli` (headless) / `gui` (print only) |
+| `--mode MODE` | `hybrid` | `hybrid` (CLI + embed + fallback) / `cli` (headless) / `gui` (print / COM) |
 | `--recursive` | `false` | Recursively scan subdirectories for `.ofd` files |
 | `--font-dir DIR` | None | Extra font directory to search (repeatable) |
-| `--no-fallback` | — | Disable WPS GUI fallback in `hybrid` mode |
+| `--no-fallback` | — | Disable GUI / COM fallback in `hybrid` mode |
 | `--no-embed-fonts` | — | Skip offline font subset embedding |
-| `--dry-run` | `false` | Print and log plan without converting files |
+| `--dry-run` | `false` | Print/emit plan without converting files |
 | `--limit N` | Unlimited | Convert at most `N` non-skipped documents |
 | `--timeout N` | `120` | Per-file timeout in seconds |
 | `--log-dir DIR` | `~/.ofd2pdf/logs` | Directory for JSONL run audit logs |
-| `--doctor` | — | Verify dependencies and core CJK font availability |
-| `-v, --version` | — | Print package version |
+| `--doctor` | — | Verify dependencies and core CJK font resolution |
+| `--json` | `false` | Emit machine-readable JSON only to stdout (works with `--doctor` and conversion runs; ideal for AI Agents) |
+| `-V, --version` | — | Print version |
 | `-h, --help` | — | Show help text |
 
 ### Environment Variables
@@ -143,41 +176,38 @@ node cli.mjs ./special.ofd --mode gui
 | --- | --- | --- |
 | `OFD2PDF_SOURCE` | `~/Downloads` | Default input file or directory |
 | `OFD2PDF_LOG_DIR` | `~/.ofd2pdf/logs` | Default JSONL audit log directory |
-| `OFD2PDF_WPSCLI` | `/Applications/wpsoffice.app/Contents/MacOS/wpscli` | Custom `wpscli` binary path |
-| `OFD2PDF_STAGING_DIR` | `~/Downloads` | Staging parent directory used when `wpscli` hits TCC `code=204/212` |
-| `OFD2PDF_PYTHON` | `.venv/bin/python3` or `python3` | Python interpreter used to run `embed_fonts.py` |
-| `OFD2PDF_FONT_DIRS` | None | Extra colon-separated (`:`) font search paths |
-| `OFD2PDF_PDFFONTS` | `pdffonts` | Custom `pdffonts` executable path |
+| `OFD2PDF_WPSCLI` | OS default path | Custom `wpscli` / `wpscli.exe` executable path |
+| `OFD2PDF_STAGING_DIR` | `~/Downloads` | Staging parent directory when macOS `wpscli` hits TCC `204/212` |
+| `OFD2PDF_FONT_DIRS` | None | Extra font directories (`:` separated on Unix, `;` on Windows) |
 
-## Troubleshooting
+---
 
-1. **`wpscli` returns exit code `100`**: Open WPS Office for Mac and sign in to your account (`wpscli` runs locally but requires an authenticated client session). This error is non-retryable (`WPS_NOT_SIGNED_IN`) and fails fast without redundant retries.
-2. **`wpscli` hits permission errors (`204` or `212`) outside `~/Downloads`**: `engines/wpscli-converter.mjs` catches both codes automatically, relays both inputs outside `OFD2PDF_STAGING_DIR` and outputs through a temporary `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/` folder, and removes it in `finally`.
-3. **Missing official Chinese fonts**: This repository **does not bundle or distribute** commercial font binaries. Place legitimately licensed TrueType (`.ttf`/`.ttc`) fonts into `~/Library/Fonts` (or pass `--font-dir` / `OFD2PDF_FONT_DIRS`), then verify with `--doctor`. CFF OpenType (`.otf`-only) fonts are not directly written into `/FontFile2` and automatically fall back to WPS GUI print in `hybrid` mode.
-4. **Will existing `.pdf` files be overwritten?** Never. `buildPlan` skips existing targets upfront, and `promoteFileExclusive` uses `link + unlink` to fail with `EEXIST` rather than overwriting any existing file.
-5. **GUI fallback lacks Accessibility permission**: Grant Accessibility control to your terminal app or `osascript` in **System Settings → Privacy & Security → Accessibility**. When navigating folders via clipboard (`Cmd+Shift+G`), `wps-print-one.jxa.js` saves and restores your previous clipboard contents.
-
-## Future Roadmap
-
-![ofd2pdf Technical Roadmap](docs/assets/roadmap.png)
+## Roadmap
 
 | Milestone | Status | Key Deliverables |
 | --- | --- | --- |
 | `v1.0 — Foundation` | Done | JXA WPS print pipeline, exclusive non-overwrite promotion (`link + unlink`), retry runner, JSONL logs |
-| `v2.0 — Hybrid Engine` | Current | `wpscli` fast engine, offline CJK font subsetting, `pdffonts` quality gate, `--doctor`, macOS TCC staging relay |
-| `v2.5 — Quality & UX` | Next | Apple Vision offline OCR layer for GUI fallback outputs, external font alias config, parallel batch queue & progress UI |
-| `v3.0 — Ecosystem` | Future | Homebrew formula distribution, Raycast & Alfred workflows, pluggable cross-OS conversion engines |
+| `v2.0.1 — Hybrid Engine` | Released | `wpscli` fast engine, offline CJK font subsetting, `pdffonts` gate, hardened macOS TCC staging |
+| **`v3.0 — Cross-Platform & Zero Runtime`** | **Current (alpha)** | **Tauri v2 bilingual desktop app (`zh-CN`/`EN`), pure-Rust core & single-binary CLI (`--json`), Windows support, cross-platform CI/Release** |
+
+---
 
 ## Privacy & Font Licensing
 
-- All document conversions and font subsetting run **100% locally offline**; no files are uploaded to external services.
-- Source code is licensed under the [MIT License](LICENSE). Third-party Chinese fonts referenced in `FONT_CANDIDATES` remain the intellectual property of their respective font foundries; use only fonts you are licensed to hold locally.
+- All conversions and font subsetting execute **100% locally offline**; no files leave your machine.
+- Source code is licensed under the [MIT License](LICENSE). Third-party CJK fonts referenced in `FONT_CANDIDATES` belong to their respective foundries; use only fonts you are licensed to hold locally.
 
 ## Development & Testing
 
 ```bash
-npm run test:all
-# Or run separately:
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+
+pnpm run typecheck
+pnpm run test:web
+pnpm run build
+
+# Legacy Node CLI tests
 npm test
-.venv/bin/python3 -m unittest discover -s test -v
 ```

@@ -58,6 +58,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docs/release-notes
+
       - name: Download all platform release artifacts
         uses: actions/download-artifact@v4
         with:
@@ -65,9 +70,29 @@ jobs:
           pattern: release-*
           merge-multiple: true
 
+      - name: Resolve bilingual release notes
+        id: notes
+        shell: bash
+        run: |
+          TAG_FILE="docs/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$TAG_FILE" ]; then
+            echo "body_path=$TAG_FILE" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' \
+              "## ofd2pdf ${GITHUB_REF_NAME}（跨平台桌面端与纯 Rust CLI）" \
+              "" \
+              "- **桌面客户端**：提供 macOS（\`.dmg\` / \`.app.tar.gz\`）与 Windows（\`-setup.exe\` / \`.msi\`）安装包，默认简体中文并支持右上角切换英文。" \
+              "- **纯 Rust 单二进制 CLI**：零 Node.js / Python / Poppler 依赖，支持 \`--doctor\`、\`--dry-run\`、\`--mode cli\` 与 \`--json\`，适合脚本和 AI Agent 集成调用。" \
+              "- **安全保障**：离线公文字体子集回嵌与门禁裁决，严格不覆盖既有 \`.pdf\` 文件。" \
+              "- **校验文件**：下载后可对照 \`SHA256SUMS-${GITHUB_REF_NAME}-*.txt\` 校验安装包完整性。" \
+              > release-body.md
+            echo "body_path=release-body.md" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.body_path }}
           files: all-release-assets/**/*

@@ -5,134 +5,169 @@
 <h1 align="center">ofd2pdf</h1>
 
 <p align="center">
-  <strong>macOS 混合引擎 OFD 转 PDF 批量工具</strong><br/>
-  本地 WPS 引擎快速转换 &bull; 离线公文字体子集回嵌 &bull; Poppler 字体门禁 &bull; WPS 打印自动兜底
+  <strong>跨平台 OFD 转 PDF 桌面端与纯 Rust CLI 工具</strong><br/>
+  Tauri v2 双语桌面工作台 &bull; 单二进制零依赖 Rust 核心 &bull; AI Agent 友好（<code>--json</code>） &bull; 离线公文字体子集回嵌 &bull; 绝不覆盖既有文件
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | <strong>简体中文</strong>
+  <a href="README.md">English</a> | <strong>简体中文</strong> | <a href="CHANGELOG.md">更新日志</a>
 </p>
 
 ---
 
-针对中文政务与企业 `.ofd` 版式文件在 macOS 上转 PDF 时“**要么缺失方正小标宋/仿宋导致字体回退成黑体，要么虚拟打印体积巨大（>10 MB）且丢失原生文本层**”的痛点，`ofd2pdf` 采用 **100% 本地离线混合流水线**，实现 **小体积（200–400 KB）**、**原生可检索/可复制文本层**、**跨端公文字体完整子集嵌入**、**矢量红头与电子公章保真**，以及 **绝不覆盖既有文件** 的原子化交付。
+针对中文政务与企业 `.ofd` 版式文件在本地转 PDF 时“**要么缺失方正小标宋/仿宋导致字体回退成黑体，要么虚拟打印体积巨大（>10 MB）且丢失原生文本层**”的痛点，`ofd2pdf v3` 采用 **Tauri v2 + 纯 Rust 调度/离线嵌字底座 + 本地 WPS 转换引擎**，在本地离线完成转换：**小体积（~200–400 KB）**、**原生可检索文本层**、**公文字体子集嵌入与内置门禁**、**矢量红头与电子公章保真**，以及 **绝不覆盖既有 PDF** 的排他原子交付。
 
-## 为什么选择 Hybrid 方案？
+同时支持两种形态，开箱适配桌面用户与自动化 / AI Agent 场景：
 
-| 方案对比                          | 原生可检索文本     | 红头/公章保真 | 跨端方正小标宋/仿宋保真                              | 单文件体积           | 速度与自动化           |
-| ----------------------------- | ----------- | ------- | ----------------------------------------- | --------------- | ---------------- |
-| 纯 `wpscli ofd2pdf`            | ✅ 完整保留      | ✅ 矢量叠加  | ⚠️ 源 OFD 未嵌字时会缺失（`emb: no`）               | ~100 KB         | ~1–2s/份，后台静默     |
-| 纯 WPS GUI 虚拟打印                | ❌ 栅格位图，无文本层 | ✅ 视觉一致  | ✅ 曲线/位图固化                                 | ~12 MB+         | ~14s/份，占前台键鼠     |
-| **`ofd2pdf` V2.0 Hybrid（默认）** | ✅ 完整保留      | ✅ 矢量叠加  | ✅ **自动子集回嵌 + `pdffonts` 门禁，异常自动走 GUI 兜底** | **~200–400 KB** | **~2–5s/份，默认静默** |
+- **桌面端（macOS / Windows）**：基于 Tauri v2 的横向三层工作台，默认简体中文并支持右上角切换英文，支持原生文件/文件夹拖放、长文件名悬停查看、目录直达、环境体检与随时取消清理。
+- **纯 Rust 单二进制 CLI（无需安装桌面端）**：将发现、调度、权限中转、TrueType 字体子集回嵌与门禁全部编译进单一可执行文件 `ofd2pdf`（零 Node.js、零 Python、零 Poppler 依赖），提供 `--json` 结构化输出，可直接交给 AI Agent（Claude Code、Codex、OpenClaw 等）或流水线脚本静默调用。
 
-## 项目系统架构
+## 为什么选择混合方案？
+
+| 方案对比 | 原生可检索文本 | 红头/公章保真 | 跨端方正小标宋/仿宋保真 | 单文件体积 | 速度与自动化 |
+| --- | --- | --- | --- | --- | --- |
+| 纯 `wpscli ofd2pdf` | ✅ 完整保留 | ✅ 矢量叠加 | ⚠️ 源 OFD 未嵌字时会缺失（`emb: no`） | ~100 KB | ~1–2s/份，后台静默 |
+| 纯 WPS GUI 虚拟打印 | ❌ 栅格位图，无文本层 | ✅ 视觉一致 | ✅ 曲线/位图固化 | ~12 MB+ | ~14s/份，占前台键鼠 |
+| **`ofd2pdf` v3 Hybrid（默认）** | ✅ 完整保留 | ✅ 矢量叠加 | ✅ **纯 Rust 离线子集回嵌 + 内置字体门禁，异常自动兜底** | **~200–400 KB** | **~2–5s/份，默认静默** |
+
+---
+
+## 给 AI Agent 使用（无需桌面客户端 / 无界面调用）
+
+即使没有安装 macOS `.app` 或 Windows 桌面端，**AI Agent（如 Claude Code、Codex、Antigravity、OpenClaw 或自建 MCP/Shell 工具）**也可以直接调用单个纯 Rust 二进制文件 `ofd2pdf`（Windows 下为 `ofd2pdf.exe`）完成批量转换与结果审计。
+
+### 1. 为什么适合 AI Agent 接入
+
+- **单文件零运行时依赖**：从 [Releases](https://github.com/cikorsky/ofd2pdf/releases) 下载对应平台的 `ofd2pdf-v*-cli-*` 压缩包解压即可运行，无需预先配置 Python 虚拟环境、Node.js 或 Poppler。
+- **只读自检与预演安全阀**：通过 `--doctor --json` 探测本地 WPS 与公文字体状态；通过 `--dry-run --json` 预览待转换列表而不改动任何文件。
+- **静默无干扰**：指定 `--mode cli` 时全程后台执行，不抢占前台窗口或键鼠焦点。
+- **确定性结果与明确退出码**：传入 `--json` 时，stdout 仅输出单个标准 JSON 对象（全部成功或无失败任务返回退出码 `0`，出现任何失败或前置错误返回 `1`），同时持久化 JSONL 审计日志。
+- **防覆盖落盘**：默认跳过同名 `.pdf`，落盘采用排他 `link + unlink` 原子提升，遇到目标冲突立即返回错误而不破坏已有文件。
+
+### 2. AI Agent 标准三步调用流程
+
+```bash
+# 第 1 步：体检环境（WPS 与核心公文字体就绪状态，纯 JSON 输出）
+ofd2pdf --doctor --json
+
+# 第 2 步：只读预览计划（确认会转换哪些文件、跳过哪些已存在 PDF）
+ofd2pdf ./inbox --mode cli --recursive --dry-run --json
+
+# 第 3 步：执行静默批量转换并输出机器可读 JSON（建议显式指定输出目录）
+ofd2pdf ./inbox --mode cli --recursive --output-dir ./out --json
+```
+
+> **提示**：如遇生僻字体（例如源文档依赖仅 `.otf` 的字体）需要人工确认或走图形界面兜底，在有桌面权限的本机环境可去掉 `--mode cli`，保持默认的 `--mode hybrid`；在纯无头自动化任务中建议加上 `--mode cli --no-fallback` 以避免拉起 WPS 弹窗。
+
+### 3. 可直接复制给 AI Agent 的指令模板
+
+可将下面这段说明直接写入 `AGENTS.md`、`CLAUDE.md` 或任务 Prompt 中：
+
+```markdown
+当需要将 `.ofd` 文档批量转为 PDF 时，优先使用本地 `ofd2pdf` CLI 工具，并始终遵守以下流程：
+1. 先执行 `ofd2pdf --doctor --json` 检查本机 `wpscli`/`wps` 与中文字体就绪情况。
+2. 对目标路径先执行只读预演 `ofd2pdf "<INPUT_PATH>" --mode cli --recursive --dry-run --json`，核对拟转换和跳过的文件数量。
+3. 执行正式转换 `ofd2pdf "<INPUT_PATH>" --mode cli --recursive --output-dir "<OUTPUT_DIR>" --json`（如无输出目录要求可省略 `--output-dir`），解析标准输出中的 `summary` 与 `results` 字段确认每份文件状态及 `font_gate` 结果。
+4. 若某文件因 WPS 未登录（退出码或错误信息含 `WPS_NOT_SIGNED_IN` / `100`）失败，请停止重试并提示用户在本地登录 WPS Office。
+```
+
+### 4. 其他平台 / 无 WPS 环境的运行边界与远程委托方案
+
+- **在无客户端的 macOS / Windows 上**：无需安装 `.dmg` 或 `.exe` 桌面应用，仅放置单二进制 `ofd2pdf` CLI 即可由 Agent 直接调用（但宿主仍需已安装对应系统版本的 WPS Office）。
+- **在 Linux 容器 / 纯服务端 / 无 WPS 平台上的 AI Agent**：由于高保真解析 `.ofd` 版式、红头和电子签章目前仍依赖本地 WPS 引擎，**目前不支持在没有 WPS 的纯 Linux 环境下独立完成 `.ofd -> .pdf` 转换**。若 Agent 运行在 Linux 或云端沙盒中，建议通过 SSH 或内部作业队列将“转换步”委托给一台在线的 macOS 或 Windows 节点：
+
+```bash
+# 示例：Linux 上的 AI Agent 通过 SSH 委托 macOS/Windows 工作节点转换并取回结果
+scp ./notice.ofd wps-worker:~/ofd-staging/notice.ofd
+ssh wps-worker 'ofd2pdf ~/ofd-staging/notice.ofd --mode cli --json'
+scp wps-worker:~/ofd-staging/notice.pdf ./notice.pdf
+```
+
+---
+
+## 系统架构与技术路线
 
 ![ofd2pdf 项目系统架构图](docs/assets/architecture.zh-CN.png)
 
-- **命令行与调度层（`cli.mjs`、`core.mjs`、`runner.mjs`）**：负责单文件或目录发现（可选递归）、`--doctor` 环境体检、失败重试调度、JSONL 审计日志，以及基于 `link + unlink`（`promoteFileExclusive`）的防覆盖原子落盘。
-- **混合引擎编排层（`engines/hybrid-converter.mjs`）**：负责 `hybrid | cli | gui` 模式路由、临时文件隔离、触发离线字体子集回嵌、执行 `pdffonts` 门禁裁决并在未达标时自动切换 GUI 兜底。
-- **核心执行引擎层（`engines/` & `python/embed_fonts.py`）**：整合 `wpscli ofd2pdf` 本地引擎（内置 macOS 沙盒/TCC `204/212` 权限码自动中转）、`pypdf + fontTools` 公文字体子集裁剪与 Flate 压缩嵌入，以及升级后的 JXA 打印兜底（`Cmd+Shift+G` 精确目录定位）。
-
-## 项目实现技术路线
+- **Pure-Rust 核心底座（`crates/core`）**：负责输入扫描与计划生成、排他防覆盖提升（`promote_file_exclusive`）、重试与并发取消调度、macOS TCC `204/212` 自动临时中转、`lopdf + subsetter + ttf-parser` 离线中文字体子集裁剪与内嵌、内置字体门禁及环境体检。
+- **跨平台引擎层（`crates/core/src/engine/`）**：
+  - **macOS**：`wpscli` 本地引擎为主，异常或字体门禁未通过时可选切换 JXA WPS 打印兜底（自动保存恢复剪贴板）。
+  - **Windows**：优先调用本地 `wpscli.exe`，不可用或回退时通过 PowerShell 调用 WPS COM（`ExportAsFixedFormat`）导出（所有路径通过环境变量传递）。
+- **单二进制 CLI（`crates/cli`）与 Tauri v2 桌面端（`src-tauri/`, `src/`）**：两者共享同一份 `ofd2pdf-core` 逻辑，保证 CLI 与桌面端行为完全一致。
 
 ![ofd2pdf 项目实现技术路线图](docs/assets/tech-route.zh-CN.png)
 
-<details>
-<summary>展开查看 Mermaid 文本流程图</summary>
+---
 
-```mermaid
-flowchart LR
-    A["输入 .ofd / 目录"] --> B["wpscli ofd2pdf 本地引擎"]
-    B -- "沙盒 code 204/212" --> B1["借道 ~/Downloads 临时中转并清理"]
-    B1 --> C
-    B -- "生成临时 PDF" --> C{"已全部嵌入字体?"}
-    C -- "是（跳过重嵌）" --> E["pdffonts 质量门禁"]
-    C -- "否（UniGB-UCS2-H / TrueType）" --> D["python/embed_fonts.py 子集裁剪 + Flate 压缩嵌入"]
-    D --> E
-    E -- "全部关键字体 emb=yes" --> F["防覆盖原子提升 link+unlink"]
-    E -- "缺字/未匹配（仅 hybrid 模式）" --> G["JXA WPS 打开 → 打印 → 存储为 PDF"]
-    G --> F
+## 安装与构建
+
+### 方式 1：直接下载预编译成品（推荐）
+
+前往 [GitHub Releases](https://github.com/cikorsky/ofd2pdf/releases) 下载带版本号的压缩包或安装包：
+
+- **macOS 桌面端**：`ofd2pdf-v<version>-macos-aarch64.dmg`
+- **Windows 桌面端**：`ofd2pdf-v<version>-windows-x86_64-setup.exe` 或 `.msi`
+- **纯 CLI（macOS / Windows）**：`ofd2pdf-v<version>-cli-macos-aarch64.tar.gz` / `ofd2pdf-v<version>-cli-windows-x86_64.zip`
+
+> 下载后请核对同目录下的 `SHA256SUMS-v<version>-*.txt` 校验文件。
+
+### 方式 2：从源码编译 v3 CLI 与桌面端
+
+前置工具：Rust 稳定版工具链（`cargo`）、Node.js >= 20、pnpm 10。
+
+```bash
+git clone -b v3 https://github.com/cikorsky/ofd2pdf.git
+cd ofd2pdf
+
+# 1. 仅编译纯 Rust 单二进制 CLI
+cargo build --release -p ofd2pdf-cli
+# 产物位于 target/release/ofd2pdf（Windows 为 target/release/ofd2pdf.exe）
+
+# 2. 运行环境变量体检
+./target/release/ofd2pdf --doctor
+
+# 3. 编译并打包当前平台的 Tauri v2 桌面应用与统一归档包
+pnpm install
+pnpm tauri build
+pnpm run package:release
+```
+
+<details>
+<summary>兼容参考：运行 v2.x 遗留 Node.js + Python CLI（main 分支结构）</summary>
+
+本分支仍保留 `cli.mjs` 与 `python/embed_fonts.py` 测试基线。若需运行 legacy 脚本（macOS 专用，需要 Node.js >= 20、Python >= 3.10 与 Poppler）：
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+node cli.mjs --doctor
 ```
 
 </details>
 
-## 环境依赖与安装
-
-### 系统与基础工具
-
-1. **macOS** + **WPS Office for Mac**（需已登录本地 WPS 账号以启用自带 `wpscli ofd2pdf` 引擎，默认位于 `/Applications/wpsoffice.app/Contents/MacOS/wpscli`）。
-2. **Node.js >= 20**。
-3. **Python >= 3.10**。
-4. **Poppler**（提供 `pdffonts` 用于字体嵌入状态门禁）：
-   ```bash
-   brew install poppler
-   ```
-
-### 克隆并初始化依赖
-
-```bash
-git clone https://github.com/cikorsky/ofd2pdf.git
-cd ofd2pdf
-
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# 可选：全局安装 ofd2pdf 命令
-npm link
-```
-
-### 环境体检（`--doctor`）
-
-```bash
-node cli.mjs --doctor
-# 若已执行 npm link，可直接运行：
-ofd2pdf --doctor
-```
-
-`--doctor` 会逐项检查 macOS 平台、Node 版本、`wpscli` 路径、`pdffonts`、Python 依赖（`pypdf` / `fontTools`），并列出当前系统可解析到的核心公文字体（如 `FZXBSK--GBK1-0`、`FZXBSJW--GB1-0`、`FZSSK--GBK1-0`、`FangSong_GB2312`、`KaiTi_GB2312`、`SimHei`、`SimSun`、`MicrosoftYaHei`）。
-
-## 快速上手
-
-```bash
-# 1. 转换单个 OFD 文件（输出至同目录同名 .pdf）
-node cli.mjs ./通知.ofd
-
-# 2. 预览待转换列表（只读，不修改任何文件）
-node cli.mjs ~/Downloads --dry-run
-
-# 3. 混合模式批量转换（CLI + 字体子集回嵌为主，未覆盖或特殊字体自动 GUI 兜底）
-node cli.mjs ~/Downloads --limit 5
-
-# 4. 纯静默 CLI 模式（不唤醒 WPS 窗口，指定输出目录，支持递归）
-node cli.mjs ./archive --mode cli --recursive --output-dir ./out
-
-# 5. 指定自定义扩展字体目录（可重复传参，优先级高于系统目录）
-node cli.mjs ./docs --font-dir ~/Fonts/Official
-
-# 6. 纯 WPS GUI 打印模式（仅走打印路径兜底）
-node cli.mjs ./special.ofd --mode gui
-```
+---
 
 ## 命令行参数与环境变量
 
-### 参数说明
+### CLI 参数（Rust CLI）
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `[source]` | `~/Downloads` | 位置参数：单个 `.ofd` 文件或包含 `.ofd` 的目录 |
+| `[source]` | `~/Downloads` | 位置参数：单个 `.ofd` 文件或目录 |
 | `--source DIR\|FILE` | `~/Downloads` | 显式指定单个 `.ofd` 文件或目录 |
 | `--output-dir DIR` | 与源 OFD 同目录 | 统一输出目录（配合 `--recursive` 时保留相对子目录结构） |
-| `--mode MODE` | `hybrid` | `hybrid`（CLI+嵌字+GUI兜底）/ `cli`（纯静默）/ `gui`（纯打印） |
-| `--recursive` | `false` | 递归扫描子目录中的 `.ofd` |
-| `--font-dir DIR` | 无 | 额外扫描的本地字体目录，可多次传入 |
-| `--no-fallback` | — | 在 `hybrid` 模式下禁用 GUI 打印兜底 |
+| `--mode MODE` | `hybrid` | `hybrid`（CLI + 嵌字 + 兜底）/ `cli`（纯静默）/ `gui`（打印或 COM） |
+| `--recursive` | `false` | 递归扫描子目录中的 `.ofd` 文件 |
+| `--font-dir DIR` | 无 | 额外本地字体目录，可重复传入，优先于系统目录检索 |
+| `--no-fallback` | — | 在 `hybrid` 模式下禁用 GUI / COM 兜底 |
 | `--no-embed-fonts` | — | 跳过离线字体子集回嵌 |
-| `--dry-run` | `false` | 仅输出和记录执行计划，不执行转换 |
+| `--dry-run` | `false` | 仅输出计划，不执行实际转换 |
 | `--limit N` | 不限 | 本次最多转换 N 个未跳过文件 |
 | `--timeout N` | `120` | 单文件转换超时秒数 |
-| `--log-dir DIR` | `~/.ofd2pdf/logs` | JSONL 执行审计日志目录 |
-| `--doctor` | — | 检查本地工具链与公文字体就绪状态 |
-| `-v, --version` | — | 输出版本号 |
+| `--log-dir DIR` | `~/.ofd2pdf/logs` | JSONL 运行审计日志目录 |
+| `--doctor` | — | 检查本地 WPS、运行环境及核心公文字体解析状态 |
+| `--json` | `false` | 仅向 stdout 输出机器可读 JSON（配合 `--doctor` 或批量转换均有效，推荐 AI Agent 使用） |
+| `-V, --version` | — | 输出版本号 |
 | `-h, --help` | — | 显示帮助信息 |
 
 ### 环境变量
@@ -141,41 +176,50 @@ node cli.mjs ./special.ofd --mode gui
 | --- | --- | --- |
 | `OFD2PDF_SOURCE` | `~/Downloads` | 默认输入文件或目录 |
 | `OFD2PDF_LOG_DIR` | `~/.ofd2pdf/logs` | 默认 JSONL 运行日志目录 |
-| `OFD2PDF_WPSCLI` | `/Applications/wpsoffice.app/Contents/MacOS/wpscli` | 自定义 `wpscli` 可执行文件路径 |
-| `OFD2PDF_STAGING_DIR` | `~/Downloads` | 当 `wpscli` 触发 macOS TCC 权限拦截（`code=204/212`）时的临时中转父目录 |
-| `OFD2PDF_PYTHON` | `.venv/bin/python3` 或系统 `python3` | 指定运行 `embed_fonts.py` 的 Python 解释器 |
-| `OFD2PDF_FONT_DIRS` | 无 | 额外字体搜索路径，多个目录以 `:` 分隔 |
-| `OFD2PDF_PDFFONTS` | `pdffonts` | 指定 `pdffonts` 可执行文件路径 |
+| `OFD2PDF_WPSCLI` | 系统默认安装路径 | 自定义 `wpscli` / `wpscli.exe` 可执行文件路径 |
+| `OFD2PDF_STAGING_DIR` | `~/Downloads` | 当 macOS `wpscli` 触发 TCC 权限限制（`204/212`）时的临时中转父目录 |
+| `OFD2PDF_FONT_DIRS` | 无 | 额外字体搜索路径（macOS/Linux 用 `:` 分隔，Windows 用 `;` 分隔） |
+
+---
 
 ## 常见问题（Troubleshooting）
 
-1. **`wpscli` 返回退出码 `100`**：请先打开 WPS Office for Mac 并登录账号（本工具仅调用其本地转换能力，但客户端要求处于已登录状态）。该错误为不可重试错误（`WPS_NOT_SIGNED_IN`），会直接快速失败。
-2. **`wpscli` 在非 `Downloads` 目录遇到沙盒权限限制（`204` / `212`）**：`engines/wpscli-converter.mjs` 会自动捕获这两种错误码；只要输入路径位于 `OFD2PDF_STAGING_DIR` 之外，无论先触发 `204` 还是 `212`，均会一并将输入与输出中转至 `~/Downloads/.ofd2pdf_staging_<pid>_<ts>/`，并在 `finally` 块自动删除，无需手工移动原文件。
-3. **缺少方正/公文字体怎么办？** 本仓库**不包含也绝不分发**任何商业字体文件。请根据文档所需字体在用户字体目录 `~/Library/Fonts`（或通过 `--font-dir` / `OFD2PDF_FONT_DIRS`）自行配置合法授权的 TrueType（`.ttf` / `.ttc`）字体后，运行 `--doctor` 验证解析状态；若某字体仅有 CFF OpenType（`.otf`）文件，工具不会将其强行写入 `/FontFile2`，在 `hybrid` 模式下会自动转入 WPS GUI 打印兜底。
-4. **会覆盖我原有的 `.pdf` 文件吗？** 不会。`buildPlan` 会提前跳过同名已存在的 PDF，且落盘阶段采用 `link + unlink`（`promoteFileExclusive`），若并发或意外遇到同名目标将直接抛出 `EEXIST`，绝不静默覆盖。
-5. **GUI 兜底模式提示无辅助功能权限**：在「系统设置 → 隐私与安全性 → 辅助功能」中允许当前终端应用或 `osascript` 控制电脑。通过剪贴板与 `Cmd+Shift+G` 定位目标目录前后，脚本会自动保存并尽力恢复原有的剪贴板内容。
+1. **`wpscli` 返回退出码 `100`**：请打开本机 WPS 客户端并确认已登录账号。该错误不可重试（`WPS_NOT_SIGNED_IN`），程序会立即退出以避免无效重试。
+2. **macOS 非 `Downloads` 目录遇到权限码 `204` / `212`**：程序自动在 `OFD2PDF_STAGING_DIR` 下创建 `.ofd2pdf_staging_*` 临时目录双向中转输入与输出，并在退出/中断时自动清理。
+3. **缺少方正/公文字体怎么办？** 本仓库**不包含也绝不分发**任何商业字体文件。请自行安装合法授权的 TrueType（`.ttf` / `.ttc`）字体到系统或用户字体目录（或通过 `--font-dir` / `OFD2PDF_FONT_DIRS` 指定），再用 `--doctor` 核对；若字体仅有 CFF `.otf` 文件，为防止 PDF 查看器异常，程序会拒绝写入 `/FontFile2` 并在 `hybrid` 模式下交由兜底引擎处理。
+4. **会覆盖已有的 `.pdf` 文件吗？** 不会。调度阶段自动跳过目标已存在的任务，落盘阶段使用排他链接提升（`EEXIST`），任何情况下均不覆盖既有 PDF。
+5. **macOS GUI 兜底无辅助功能权限**：请在「系统设置 → 隐私与安全性 → 辅助功能」中授权终端或桌面应用。
 
-## 远期迭代展望（Roadmap）
+---
 
-![ofd2pdf 远期迭代与演进展望](docs/assets/roadmap.zh-CN.png)
+## 版本演进与路线图
 
-| 版本阶段 | 状态 | 核心里程碑与规划要点 |
+| 版本阶段 | 状态 | 核心交付 |
 | --- | --- | --- |
-| `v1.0 — 基础能力` | 已完成 | JXA WPS 打印流水线、排他防覆盖原子输出（`link + unlink`）、重试调度与 JSONL 审计日志 |
-| `v2.0 — 混合引擎` | 当前版本 | `wpscli` 本地高速引擎、`pypdf + fontTools` 离线中文字体子集回嵌、`pdffonts` 门禁、`--doctor` 体检与 macOS 沙盒自动中转 |
-| `v2.5 — 质量与体验` | 下一步 | GUI 兜底路径接入 Apple Vision 离线 OCR 文字层补齐、外部自定义字体映射表配置、并发批处理与进度面板 |
-| `v3.0 — 分发与扩展` | 远期规划 | Homebrew 官方包发布、Raycast / Alfred 快捷工作流扩展、可插拔跨平台转换引擎 |
+| `v1.0 — 基础能力` | 已完成 | JXA WPS 打印流水线、排他防覆盖落盘、重试控制与 JSONL 审计 |
+| `v2.0.1 — 混合引擎` | 已发布 | `wpscli` 本地引擎 + Python/Poppler 字体子集回嵌与门禁 + macOS 沙盒中转加固 |
+| **`v3.0 — 跨平台与零依赖`** | **当前预览（alpha）** | **Tauri v2 中英双语桌面工作台、纯 Rust 零依赖内核与单二进制 CLI（含 `--json`）、Windows 适配与跨平台打包** |
 
-## 隐私与字体许可声明
+---
 
-- 本工具所有转换与字体裁剪过程均在 **本地离线执行**，不连接第三方转换 API。
-- 本项目源码按 [MIT License](LICENSE) 开源；其中 `FONT_CANDIDATES` 映射引用的方正小标宋、仿宋、楷体等字体版权归相应字库版权方所有，请仅使用用户本机合法授权字库。
+## 隐私与字体许可
+
+- 所有转换与字体裁剪操作 **100% 本地离线完成**，不向任何外部服务器上传文档。
+- 源码基于 [MIT License](LICENSE) 开源；代码中字库候选列表涉及的第三方中文字体版权归各自字库厂商所有，请仅在本地合法授权范围内使用。
 
 ## 开发与测试
 
 ```bash
-npm run test:all
-# 或分开运行：
+# Rust 全工作区格式化检查、Clippy 严格门禁与单元测试
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+
+# 前端类型检查、单测与构建
+pnpm run typecheck
+pnpm run test:web
+pnpm run build
+
+# Legacy Node/Python 基线测试（可选）
 npm test
-.venv/bin/python3 -m unittest discover -s test -v
 ```
