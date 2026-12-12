@@ -1,14 +1,15 @@
 {
   "name": "ofd2pdf",
   "version": "3.0.0-alpha.1",
-  "description": "macOS OFD-to-PDF batch converter & desktop workbench (Tauri v2 + pure Rust engine + WPS local integration)",
+  "description": "Cross-platform OFD-to-PDF batch converter & desktop workbench (Tauri v2 + pure Rust engine + WPS local integration)",
   "license": "MIT",
   "type": "module",
   "bin": {
     "ofd2pdf": "./cli.mjs"
   },
   "os": [
-    "darwin"
+    "darwin",
+    "win32"
   ],
   "engines": {
     "node": ">=20.0.0"

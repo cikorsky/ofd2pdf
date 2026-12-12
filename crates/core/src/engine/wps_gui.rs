@@ -1,18 +1,29 @@
+#[cfg(target_os = "macos")]
 use std::fs;
+#[cfg(target_os = "macos")]
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "macos")]
+use std::path::PathBuf;
+#[cfg(target_os = "macos")]
 use std::process::Command;
 
+#[cfg(target_os = "macos")]
 use serde::Deserialize;
+#[cfg(target_os = "macos")]
 use tempfile::Builder;
 
+#[cfg(target_os = "macos")]
 use crate::discover::{abs_path, intermediate_pdf_path, modern_intermediate_pdf_path};
 use crate::engine::{EngineOutput, OfdEngine};
 use crate::error::Ofd2PdfError;
+#[cfg(target_os = "macos")]
 use crate::promote::{promote_file_exclusive, validate_pdf};
 
+#[cfg(target_os = "macos")]
 const EMBEDDED_JXA_SCRIPT: &str = include_str!("../../../../engines/wps-print-one.jxa.js");
 
+#[cfg(target_os = "macos")]
 #[derive(Debug, Deserialize)]
 struct JxaPrintResult {
     status: String,
