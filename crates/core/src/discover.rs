@@ -257,24 +257,28 @@ mod tests {
 
     #[test]
     fn target_path_replaces_suffix_and_keeps_relative_tree() {
+        let dir = tempdir().unwrap();
+        let root = dir.path();
         assert_eq!(
-            target_pdf_path(Path::new("/tmp/report.ofd.backup.ofd"), None, None).unwrap(),
-            PathBuf::from("/tmp/report.ofd.backup.pdf")
+            target_pdf_path(&root.join("report.ofd.backup.ofd"), None, None).unwrap(),
+            abs_path(&root.join("report.ofd.backup.pdf"))
         );
         assert_eq!(
-            target_pdf_path(Path::new("/tmp/report.OFD"), None, None).unwrap(),
-            PathBuf::from("/tmp/report.pdf")
+            target_pdf_path(&root.join("report.OFD"), None, None).unwrap(),
+            abs_path(&root.join("report.pdf"))
         );
+        let in_root = root.join("in");
+        let out_root = root.join("out");
         assert_eq!(
             target_pdf_path(
-                Path::new("/tmp/in/sub/doc.ofd"),
-                Some(Path::new("/tmp/out")),
-                Some(Path::new("/tmp/in")),
+                &in_root.join("sub").join("doc.ofd"),
+                Some(&out_root),
+                Some(&in_root),
             )
             .unwrap(),
-            PathBuf::from("/tmp/out/sub/doc.pdf")
+            abs_path(&out_root.join("sub").join("doc.pdf"))
         );
-        assert!(target_pdf_path(Path::new("/tmp/report.pdf"), None, None).is_err());
+        assert!(target_pdf_path(&root.join("report.pdf"), None, None).is_err());
     }
 
     #[test]
