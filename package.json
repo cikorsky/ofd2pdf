@@ -1,7 +1,7 @@
 {
   "name": "ofd2pdf",
-  "version": "2.0.1",
-  "description": "macOS hybrid OFD-to-PDF batch converter (wpscli local engine + offline CJK font subset embedding + pdffonts gate + WPS print fallback)",
+  "version": "3.0.0-alpha.1",
+  "description": "macOS OFD-to-PDF batch converter & desktop workbench (Tauri v2 + pure Rust engine + WPS local integration)",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -20,7 +20,8 @@
     "wps",
     "macos",
     "cjk",
-    "font-embedding"
+    "font-embedding",
+    "tauri"
   ],
   "repository": {
     "type": "git",
@@ -31,10 +32,33 @@
     "url": "https://github.com/cikorsky/ofd2pdf/issues"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test",
     "test:py": ".venv/bin/python3 -m unittest discover -s test -v",
     "test:all": "npm test && npm run test:py",
     "doctor": "node cli.mjs --doctor",
-    "dry-run": "node cli.mjs --dry-run"
+    "dry-run": "node cli.mjs --dry-run",
+    "dev:web": "vite",
+    "dev:desktop": "tauri dev",
+    "typecheck": "tsc --noEmit",
+    "test:web": "vitest run src",
+    "build": "vite build",
+    "check:rust": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "build:release": "tsc --noEmit && vite build && tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "~2.12.0",
+    "@tauri-apps/plugin-dialog": "~2.8.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "~2.12.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
   }
 }

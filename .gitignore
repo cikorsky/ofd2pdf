@@ -31,3 +31,7 @@ logs/
 # Rust build artifacts
 /target/
 **/*.rs.bk
+
+# Frontend & Tauri build artifacts
+/dist/
+src-tauri/gen/

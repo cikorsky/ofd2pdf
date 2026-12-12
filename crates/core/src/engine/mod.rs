@@ -3,6 +3,7 @@ pub mod wpscli;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -82,10 +83,16 @@ impl HybridConverter {
             gui_engine,
         }
     }
-}
 
-impl OfdEngine for HybridConverter {
-    fn convert(&self, input: &Path, output: &Path) -> Result<EngineOutput, Ofd2PdfError> {
+    pub fn convert_with_cancel(
+        &self,
+        input: &Path,
+        output: &Path,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<EngineOutput, Ofd2PdfError> {
+        if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+            return Err(Ofd2PdfError::Cancelled);
+        }
         if self.config.mode == ConvertMode::Gui {
             return self.gui_engine.convert(input, output);
         }
@@ -110,13 +117,21 @@ impl OfdEngine for HybridConverter {
 
         let started = Instant::now();
         let cli_attempt = (|| -> Result<EngineOutput, Ofd2PdfError> {
-            let cli_res = self.cli_engine.convert(input, &temp_pdf)?;
+            let cli_res = self
+                .cli_engine
+                .convert_with_cancel(input, &temp_pdf, cancel)?;
+            if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+                return Err(Ofd2PdfError::Cancelled);
+            }
             let embed_res = if self.config.embed_fonts {
                 Some(process_pdf(&temp_pdf, &temp_pdf, &self.config.font_dirs)?)
             } else {
                 None
             };
 
+            if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+                return Err(Ofd2PdfError::Cancelled);
+            }
             let font_rows = inspect_pdf_fonts(&temp_pdf)?;
             let font_gate = evaluate_font_gate(&font_rows, embed_res.as_ref());
 
@@ -125,6 +140,9 @@ impl OfdEngine for HybridConverter {
                 && self.config.fallback
             {
                 let _ = fs::remove_file(&temp_pdf);
+                if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+                    return Err(Ofd2PdfError::Cancelled);
+                }
                 let mut gui_res = self.gui_engine.convert(input, &abs_out)?;
                 gui_res.engine_used = "wps-gui".to_string();
                 gui_res.fallback_used = true;
@@ -156,7 +174,10 @@ impl OfdEngine for HybridConverter {
                 if self.config.mode == ConvertMode::Hybrid
                     && self.config.fallback
                     && !err.is_eexist()
-                    && !matches!(err, Ofd2PdfError::WpsNotSignedIn(_))
+                    && !matches!(
+                        err,
+                        Ofd2PdfError::WpsNotSignedIn(_) | Ofd2PdfError::Cancelled
+                    )
                 {
                     let mut gui_res = self.gui_engine.convert(input, &abs_out)?;
                     gui_res.engine_used = "wps-gui".to_string();
@@ -168,5 +189,11 @@ impl OfdEngine for HybridConverter {
                 Err(err)
             }
         }
+    }
+}
+
+impl OfdEngine for HybridConverter {
+    fn convert(&self, input: &Path, output: &Path) -> Result<EngineOutput, Ofd2PdfError> {
+        self.convert_with_cancel(input, output, None)
     }
 }

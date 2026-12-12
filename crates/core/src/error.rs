@@ -20,6 +20,9 @@ pub enum Ofd2PdfError {
     #[error("Offline font embedding failed: {0}")]
     FontEmbedFailed(String),
 
+    #[error("Conversion cancelled by user")]
+    Cancelled,
+
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 
@@ -36,7 +39,10 @@ impl Ofd2PdfError {
     pub fn is_retryable(&self) -> bool {
         !matches!(
             self,
-            Self::TargetExistsConflict(_) | Self::WpsNotSignedIn(_) | Self::InvalidInput(_)
+            Self::TargetExistsConflict(_)
+                | Self::WpsNotSignedIn(_)
+                | Self::InvalidInput(_)
+                | Self::Cancelled
         ) && !matches!(self, Self::Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists)
     }
 
@@ -45,6 +51,7 @@ impl Ofd2PdfError {
             Self::TargetExistsConflict(_) => "target-exists-conflict",
             Self::WpsNotSignedIn(_) => "WPS_NOT_SIGNED_IN",
             Self::InvalidInput(_) => "invalid-input",
+            Self::Cancelled => "cancelled",
             _ if self.is_eexist() => "target-exists-conflict",
             _ => "non-retryable-error",
         }

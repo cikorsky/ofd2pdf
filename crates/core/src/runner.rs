@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 
@@ -47,6 +48,21 @@ pub fn run_jobs<F, C>(
     jobs: &[Job],
     dry_run: bool,
     max_attempts: usize,
+    convert: F,
+    on_result: C,
+) -> Vec<JobResult>
+where
+    F: FnMut(&std::path::Path, &std::path::Path) -> Result<EngineOutput, Ofd2PdfError>,
+    C: FnMut(&JobResult),
+{
+    run_jobs_cancellable(jobs, dry_run, max_attempts, None, convert, on_result)
+}
+
+pub fn run_jobs_cancellable<F, C>(
+    jobs: &[Job],
+    dry_run: bool,
+    max_attempts: usize,
+    cancel: Option<&AtomicBool>,
     mut convert: F,
     mut on_result: C,
 ) -> Vec<JobResult>
@@ -58,6 +74,9 @@ where
     let mut results = Vec::with_capacity(jobs.len());
 
     for job in jobs {
+        if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+            break;
+        }
         let result = if job.action == JobAction::Skip {
             JobResult {
                 input: job.input.clone(),
@@ -263,5 +282,36 @@ mod tests {
         assert_eq!(calls, 2);
         assert_eq!(results[0].status, JobStatus::Success);
         assert_eq!(results[0].attempts, 2);
+    }
+
+    #[test]
+    fn cancellable_runner_stops_queue_when_cancel_flag_is_set() {
+        let dir = tempdir().unwrap();
+        let in1 = dir.path().join("one.ofd");
+        let out1 = dir.path().join("one.pdf");
+        let in2 = dir.path().join("two.ofd");
+        let out2 = dir.path().join("two.pdf");
+        fs::write(&in1, "ofd").unwrap();
+        fs::write(&in2, "ofd").unwrap();
+
+        let cancel = AtomicBool::new(false);
+        let mut calls = 0usize;
+        let results = run_jobs_cancellable(
+            &[sample_job(in1, out1), sample_job(in2, out2)],
+            false,
+            2,
+            Some(&cancel),
+            |_in, out| {
+                calls += 1;
+                fs::write(out, "%PDF-1.7\nok").unwrap();
+                cancel.store(true, Ordering::SeqCst);
+                Ok(EngineOutput::default())
+            },
+            |_| {},
+        );
+
+        assert_eq!(calls, 1);
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].status, JobStatus::Success);
     }
 }

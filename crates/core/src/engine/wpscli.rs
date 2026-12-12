@@ -2,6 +2,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -92,11 +93,16 @@ struct CliRunOutput {
     parsed: ParsedWpscliEvents,
 }
 
-fn run_command_with_timeout(
+fn run_command_with_timeout_and_cancel(
     bin: &Path,
     args: &[String],
     timeout_secs: u64,
+    cancel: Option<&AtomicBool>,
 ) -> Result<(i32, String, String), Ofd2PdfError> {
+    if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+        return Err(Ofd2PdfError::Cancelled);
+    }
+
     let mut child = Command::new(bin)
         .args(args)
         .stdout(Stdio::piped())
@@ -126,7 +132,14 @@ fn run_command_with_timeout(
     });
 
     let deadline = Instant::now() + Duration::from_secs(timeout_secs);
+    let mut cancelled = false;
     let status = loop {
+        if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+            let _ = child.kill();
+            let _ = child.wait();
+            cancelled = true;
+            break None;
+        }
         match child.try_wait()? {
             Some(status) => break Some(status),
             None => {
@@ -142,6 +155,10 @@ fn run_command_with_timeout(
 
     let stdout = out_handle.join().unwrap_or_default();
     let stderr = err_handle.join().unwrap_or_default();
+
+    if cancelled {
+        return Err(Ofd2PdfError::Cancelled);
+    }
 
     let Some(status) = status else {
         return Err(Ofd2PdfError::WpsCliFailed {
@@ -169,7 +186,12 @@ impl WpsCliConverter {
         }
     }
 
-    fn invoke(&self, input: &Path, out_path: &Path) -> Result<CliRunOutput, Ofd2PdfError> {
+    fn invoke(
+        &self,
+        input: &Path,
+        out_path: &Path,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<CliRunOutput, Ofd2PdfError> {
         let args = vec![
             "ofd2pdf".to_string(),
             input.to_string_lossy().into_owned(),
@@ -179,8 +201,12 @@ impl WpsCliConverter {
             self.timeout_seconds.to_string(),
             "--json".to_string(),
         ];
-        let (exit_rc, stdout, stderr) =
-            run_command_with_timeout(&self.wpscli_path, &args, self.timeout_seconds + 20)?;
+        let (exit_rc, stdout, stderr) = run_command_with_timeout_and_cancel(
+            &self.wpscli_path,
+            &args,
+            self.timeout_seconds + 20,
+            cancel,
+        )?;
         let parsed = parse_wpscli_json(&stdout);
         let code = if exit_rc == 0 && parsed.err_event.is_none() {
             0
@@ -198,15 +224,21 @@ impl WpsCliConverter {
             parsed,
         })
     }
-}
 
-impl OfdEngine for WpsCliConverter {
-    fn convert(&self, input: &Path, temp_output: &Path) -> Result<EngineOutput, Ofd2PdfError> {
+    pub fn convert_with_cancel(
+        &self,
+        input: &Path,
+        temp_output: &Path,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<EngineOutput, Ofd2PdfError> {
+        if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
+            return Err(Ofd2PdfError::Cancelled);
+        }
         if let Some(parent) = temp_output.parent() {
             fs::create_dir_all(parent)?;
         }
 
-        let mut run = self.invoke(input, temp_output)?;
+        let mut run = self.invoke(input, temp_output, cancel)?;
         let mut used_staging = false;
         let perm_code = run
             .parsed
@@ -246,7 +278,7 @@ impl OfdEngine for WpsCliConverter {
             };
             let staged_pdf = staging_dir.join(out_name);
 
-            run = self.invoke(&staged_input, &staged_pdf)?;
+            run = self.invoke(&staged_input, &staged_pdf, cancel)?;
             if run.rc != 0 {
                 let detail = run
                     .parsed
@@ -325,6 +357,12 @@ impl OfdEngine for WpsCliConverter {
             output: Some(temp_output.to_path_buf()),
             size: Some(validation.size),
         })
+    }
+}
+
+impl OfdEngine for WpsCliConverter {
+    fn convert(&self, input: &Path, temp_output: &Path) -> Result<EngineOutput, Ofd2PdfError> {
+        self.convert_with_cancel(input, temp_output, None)
     }
 }
 
