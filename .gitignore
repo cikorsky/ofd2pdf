@@ -34,4 +34,5 @@ logs/
 
 # Frontend & Tauri build artifacts
 /dist/
+/dist-release/
 src-tauri/gen/

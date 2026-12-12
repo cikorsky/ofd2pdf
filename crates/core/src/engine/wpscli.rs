@@ -93,7 +93,7 @@ struct CliRunOutput {
     parsed: ParsedWpscliEvents,
 }
 
-fn run_command_with_timeout_and_cancel(
+pub(crate) fn run_command_with_timeout_and_cancel(
     bin: &Path,
     args: &[String],
     timeout_secs: u64,

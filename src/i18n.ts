@@ -6,6 +6,7 @@ export const MESSAGES = {
     appSubtitle:
       '将本地 OFD 文档批量转为保留原生文本、公文字体与电子印章的 PDF，不会覆盖已有文件。',
     langSwitch: 'EN',
+    openGithubTitle: '打开 GitHub 仓库主页',
     doctorReady: '环境就绪',
     doctorMissing: '缺少依赖',
     doctorButton: '环境体检',
@@ -82,6 +83,7 @@ export const MESSAGES = {
     appSubtitle:
       'Batch-convert local OFD documents to searchable PDFs with official CJK fonts and seals preserved, never overwriting existing files.',
     langSwitch: '中文',
+    openGithubTitle: 'Open GitHub repository',
     doctorReady: 'Ready',
     doctorMissing: 'Missing deps',
     doctorButton: 'Environment',

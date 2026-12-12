@@ -17,6 +17,6 @@ impl ApiError {
 
 impl From<ApiError> for String {
     fn from(err: ApiError) -> Self {
-        serde_json::to_string(&err).unwrap_or_else(|_| err.message)
+        serde_json::to_string(&err).unwrap_or(err.message)
     }
 }

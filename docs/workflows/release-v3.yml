@@ -1,0 +1,53 @@
+name: Release (v3 Cross-Platform)
+
+on:
+  push:
+    tags:
+      - "v3*"
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            rust_target: aarch64-apple-darwin
+          - os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build CLI and Tauri Release bundles
+        run: |
+          cargo build --release -p ofd2pdf-cli
+          pnpm tauri build
+
+      - name: Package versioned release artifacts
+        run: node scripts/package-release.mjs
+
+      - name: Upload versioned release artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-release/**/*

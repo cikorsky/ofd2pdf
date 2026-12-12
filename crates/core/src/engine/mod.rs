@@ -1,4 +1,5 @@
 pub mod wps_gui;
+pub mod wps_win;
 pub mod wpscli;
 
 use std::fs;
@@ -69,18 +70,59 @@ impl Default for HybridConfig {
 
 pub struct HybridConverter {
     config: HybridConfig,
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
     cli_engine: wpscli::WpsCliConverter,
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
     gui_engine: wps_gui::WpsGuiConverter,
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    win_engine: wps_win::WinWpsConverter,
 }
 
 impl HybridConverter {
     pub fn new(config: HybridConfig) -> Self {
         let cli_engine = wpscli::WpsCliConverter::new(config.timeout_seconds);
         let gui_engine = wps_gui::WpsGuiConverter::new(config.timeout_seconds);
+        let win_engine = wps_win::WinWpsConverter::new(config.timeout_seconds);
         Self {
             config,
             cli_engine,
             gui_engine,
+            win_engine,
+        }
+    }
+
+    fn run_primary_cli(
+        &self,
+        input: &Path,
+        temp_pdf: &Path,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<EngineOutput, Ofd2PdfError> {
+        #[cfg(target_os = "windows")]
+        {
+            self.win_engine
+                .convert_cli_with_cancel(input, temp_pdf, cancel)
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            self.cli_engine.convert_with_cancel(input, temp_pdf, cancel)
+        }
+    }
+
+    fn run_gui_fallback(
+        &self,
+        input: &Path,
+        output: &Path,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<EngineOutput, Ofd2PdfError> {
+        #[cfg(target_os = "windows")]
+        {
+            self.win_engine
+                .convert_com_with_cancel(input, output, cancel)
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = cancel;
+            self.gui_engine.convert(input, output)
         }
     }
 
@@ -94,7 +136,7 @@ impl HybridConverter {
             return Err(Ofd2PdfError::Cancelled);
         }
         if self.config.mode == ConvertMode::Gui {
-            return self.gui_engine.convert(input, output);
+            return self.run_gui_fallback(input, output, cancel);
         }
 
         let abs_out = crate::discover::abs_path(output);
@@ -117,9 +159,7 @@ impl HybridConverter {
 
         let started = Instant::now();
         let cli_attempt = (|| -> Result<EngineOutput, Ofd2PdfError> {
-            let cli_res = self
-                .cli_engine
-                .convert_with_cancel(input, &temp_pdf, cancel)?;
+            let cli_res = self.run_primary_cli(input, &temp_pdf, cancel)?;
             if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
                 return Err(Ofd2PdfError::Cancelled);
             }
@@ -143,8 +183,10 @@ impl HybridConverter {
                 if cancel.is_some_and(|c| c.load(Ordering::SeqCst)) {
                     return Err(Ofd2PdfError::Cancelled);
                 }
-                let mut gui_res = self.gui_engine.convert(input, &abs_out)?;
-                gui_res.engine_used = "wps-gui".to_string();
+                let mut gui_res = self.run_gui_fallback(input, &abs_out, cancel)?;
+                if !cfg!(target_os = "windows") {
+                    gui_res.engine_used = "wps-gui".to_string();
+                }
                 gui_res.fallback_used = true;
                 gui_res.fallback_reason = Some(font_gate.reasons.join("; "));
                 gui_res.font_gate = Some(font_gate);
@@ -179,8 +221,10 @@ impl HybridConverter {
                         Ofd2PdfError::WpsNotSignedIn(_) | Ofd2PdfError::Cancelled
                     )
                 {
-                    let mut gui_res = self.gui_engine.convert(input, &abs_out)?;
-                    gui_res.engine_used = "wps-gui".to_string();
+                    let mut gui_res = self.run_gui_fallback(input, &abs_out, cancel)?;
+                    if !cfg!(target_os = "windows") {
+                        gui_res.engine_used = "wps-gui".to_string();
+                    }
                     gui_res.fallback_used = true;
                     gui_res.fallback_reason = Some(err.to_string());
                     gui_res.elapsed_ms = started.elapsed().as_millis();

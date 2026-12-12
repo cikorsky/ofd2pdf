@@ -169,6 +169,17 @@ export function parseBackendError(err: unknown): string {
   return raw;
 }
 
+export const REPO_URL = 'https://github.com/cikorsky/ofd2pdf';
+export const REPO_LABEL = 'github.com/cikorsky/ofd2pdf';
+
+export async function fetchAppVersion(): Promise<string> {
+  return invoke<string>('app_version');
+}
+
+export async function openRepoUrl(url: string = REPO_URL): Promise<void> {
+  await invoke('open_repo_url', { url });
+}
+
 export async function fetchDoctorStatus(fontDirs: string[]): Promise<DoctorReport> {
   return invoke<DoctorReport>('doctor_status', { fontDirs });
 }

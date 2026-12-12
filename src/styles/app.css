@@ -67,6 +67,37 @@ body,
   color: var(--text-primary);
 }
 
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.repo-pill {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.repo-pill:hover {
+  color: var(--accent);
+}
+
 .brand-block p {
   margin: 4px 0 0;
   font-size: 13px;

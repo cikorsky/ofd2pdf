@@ -483,6 +483,75 @@ pub fn reveal_in_folder(path: String) -> Result<(), String> {
     }
 }
 
+pub const REPO_URL: &str = "https://github.com/cikorsky/ofd2pdf";
+
+pub fn validate_repo_url(raw: &str) -> Result<String, ApiError> {
+    let trimmed = raw.trim();
+    if trimmed.chars().any(|c| c.is_control()) {
+        return Err(ApiError::new(
+            "INVALID_URL",
+            "URL must not contain control characters",
+        ));
+    }
+    if trimmed == REPO_URL || trimmed.starts_with(&format!("{REPO_URL}/")) {
+        return Ok(trimmed.to_string());
+    }
+    Err(ApiError::new(
+        "INVALID_URL",
+        format!("Only official repository URLs are allowed: {trimmed}"),
+    ))
+}
+
+#[tauri::command]
+pub fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+pub fn open_repo_url(url: String) -> Result<(), String> {
+    let safe_url = validate_repo_url(&url).map_err(String::from)?;
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("/usr/bin/open")
+            .arg(&safe_url)
+            .spawn()
+            .map_err(|e| {
+                String::from(ApiError::new(
+                    "OPEN_FAILED",
+                    format!("Failed to open repository URL: {e}"),
+                ))
+            })?;
+        Ok(())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .args(["/C", "start", ""])
+            .arg(&safe_url)
+            .spawn()
+            .map_err(|e| {
+                String::from(ApiError::new(
+                    "OPEN_FAILED",
+                    format!("Failed to open repository URL: {e}"),
+                ))
+            })?;
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Command::new("xdg-open")
+            .arg(&safe_url)
+            .spawn()
+            .map_err(|e| {
+                String::from(ApiError::new(
+                    "OPEN_FAILED",
+                    format!("Failed to open repository URL: {e}"),
+                ))
+            })?;
+        Ok(())
+    }
+}
+
 #[tauri::command]
 pub fn open_pdf_file(path: String) -> Result<(), String> {
     let target = validate_open_pdf_path(&path).map_err(String::from)?;
@@ -581,5 +650,17 @@ mod tests {
         assert_eq!(items[1].file_name, "b.ofd");
         assert_eq!(items[1].source_size, 6);
         assert_eq!(items[1].action, "skip");
+    }
+
+    #[test]
+    fn validate_repo_url_only_allows_official_github_repo() {
+        assert_eq!(
+            validate_repo_url("https://github.com/cikorsky/ofd2pdf").unwrap(),
+            "https://github.com/cikorsky/ofd2pdf"
+        );
+        assert!(validate_repo_url("https://github.com/cikorsky/ofd2pdf/releases").is_ok());
+        assert!(validate_repo_url("https://example.com").is_err());
+        assert!(validate_repo_url("javascript:alert(1)").is_err());
+        assert!(validate_repo_url("file:///etc/passwd").is_err());
     }
 }

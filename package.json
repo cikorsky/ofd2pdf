@@ -43,7 +43,8 @@
     "test:web": "vitest run src",
     "build": "vite build",
     "check:rust": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
-    "build:release": "tsc --noEmit && vite build && tauri build"
+    "build:release": "tsc --noEmit && vite build && tauri build",
+    "package:release": "node scripts/package-release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.12.0",
