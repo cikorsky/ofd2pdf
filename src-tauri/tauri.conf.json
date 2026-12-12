@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ofd2pdf",
-  "version": "3.0.0-alpha.1",
+  "version": "3.0.0-alpha.2",
   "identifier": "io.github.cikorsky.ofd2pdf",
   "build": {
     "beforeDevCommand": "pnpm dev:web",
@@ -27,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["dmg", "app", "nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

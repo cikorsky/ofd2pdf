@@ -1,6 +1,6 @@
 {
   "name": "ofd2pdf",
-  "version": "3.0.0-alpha.1",
+  "version": "3.0.0-alpha.2",
   "description": "Cross-platform OFD-to-PDF batch converter & desktop workbench (Tauri v2 + pure Rust engine + WPS local integration)",
   "license": "MIT",
   "type": "module",

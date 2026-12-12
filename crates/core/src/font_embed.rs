@@ -464,7 +464,9 @@ fn read_hex_string(raw: &[u8], start: usize) -> (Vec<u8>, usize) {
         nibbles.push(0);
     }
     let bytes = nibbles
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| (c[0] << 4) | c[1])
         .collect();
     (bytes, next_pos)

@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 本项目的所有重要变更都会记录在此文件中（中英双语）。
 
+## [3.0.0-alpha.2] - 2026-12-12
+
+### 中文摘要
+- **AI Agent `--json` 输出与双语文档体系**：
+  - 纯 Rust CLI（`crates/cli`）新增 `--json` 参数与 Windows `USERPROFILE` 自动回退：支持 `--doctor --json`、`--dry-run --json` 与批量转换向 stdout 仅输出结构化 JSON（配合明确 `0` / `1` 退出码）。
+  - 更新 [README.md](README.md)、[README.zh-CN.md](README.zh-CN.md) 与 [CHANGELOG.md](CHANGELOG.md) 为完整中英双语，并新增面向 AI Agent 与无界面自动化接入的专题说明（含 Linux 无 WPS 远程委托示例）。
+  - 升级 `.github/workflows/release-v3.yml` 自动加载对应版本的双语 Release Notes。
+- **跨平台 CI 与 Windows 预发布包修复**：
+  - 修复 `crates/core/src/discover.rs` 单元测试对 POSIX `/tmp/...` 的硬编码，改用跨平台 `tempdir()`，通过 `windows-latest` 全量单测。
+  - 修复 Rust 1.100 Clippy 新增 lint（`crates/core/src/font_embed.rs` 改用 `as_chunks::<2>()`）。
+  - 调整 `src-tauri/tauri.conf.json` 打包目标为 `["dmg", "app", "nsis"]`（Windows 预发布版先生成 NSIS `-setup.exe`，避开 WiX MSI 对 `-alpha` 非数字预发布标识的限制）。
+
+### Summary (English)
+- **AI Agent `--json` Mode & Bilingual Docs**: Added `--json` structured stdout output and `USERPROFILE` home fallback to the pure-Rust CLI; updated bilingual `README.md`, `README.zh-CN.md`, `CHANGELOG.md`, and automated bilingual Release notes workflow.
+- **Cross-Platform CI & Windows Pre-release Fixes**: Replaced hardcoded `/tmp/...` test paths in `discover.rs` with `tempdir()`, resolved Rust 1.100 Clippy `chunks_exact_to_as_chunks` in `font_embed.rs`, and configured Tauri bundle targets as `["dmg", "app", "nsis"]` so Windows pre-release builds succeed without WiX MSI pre-release suffix errors.
+
+---
+
 ## [3.0.0-alpha.1] - 2026-12-12
 
 ### 中文摘要

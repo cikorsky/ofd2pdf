@@ -69,7 +69,7 @@ export function App() {
   const [doctorLoading, setDoctorLoading] = useState(false);
   const [doctorOpen, setDoctorOpen] = useState(false);
   const [advOpen, setAdvOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('3.0.0-alpha.1');
+  const [appVersion, setAppVersion] = useState('3.0.0-alpha.2');
 
   useEffect(() => {
     fetchAppVersion()
