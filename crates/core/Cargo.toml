@@ -1,0 +1,18 @@
+[package]
+name = "ofd2pdf-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core pure-Rust orchestration, exclusive promotion, and offline CJK font subsetting for ofd2pdf"
+
+[dependencies]
+chrono = { version = "0.4", features = ["clock"] }
+flate2 = "1.1"
+lopdf = "0.48"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subsetter = "0.2"
+tempfile = "3"
+thiserror = "2"
+ttf-parser = "0.25"

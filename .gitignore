@@ -27,3 +27,7 @@ logs/
 *.TTC
 *.otf
 *.OTF
+
+# Rust build artifacts
+/target/
+**/*.rs.bk

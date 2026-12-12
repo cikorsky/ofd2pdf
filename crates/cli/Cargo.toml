@@ -1,0 +1,17 @@
+[package]
+name = "ofd2pdf-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Single-binary CLI for ofd2pdf"
+
+[[bin]]
+name = "ofd2pdf"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+ofd2pdf-core = { path = "../core" }
+serde_json = "1"
